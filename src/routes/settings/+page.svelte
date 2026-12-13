@@ -10,22 +10,9 @@
 	import { invalidateAll } from "$app/navigation";
 	import { authClient } from "$lib/auth-client";
 	import { ArrowLeft, RefreshCw, Fingerprint, Trash2, Cloud, Check } from "@lucide/svelte";
-	import {
-		Eyebrow,
-		Heading,
-		Input,
-		Select,
-		StatusBadge,
-		Cta,
-		cn,
-		bodyBase,
-		helperBase,
-		metaBase,
-		SettingsSection,
-		SettingsRow,
-		SettingsActions
-	} from "$lib/ds";
-	import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "$lib/ds/adapters";
+	import { Eyebrow, Heading, Input, Select, StatusBadge, Cta, cn, bodyBase, helperBase, metaBase } from "$lib/ds";
+	import { SettingsSection, SettingsRow, SettingsActions } from "$lib/components/settings";
+	import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "$lib/auth/biometric";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
