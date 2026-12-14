@@ -131,7 +131,7 @@ describe("app.css forward compatibility", () => {
 		expect(css).toMatch(/--glass-blur-soft:\s*4px;/);
 	});
 
-	it("reverts the brand fill-focus inversion on non-DS controls", () => {
+	it("resets the brand fill-focus inversion on non-DS controls to transparent/inherit", () => {
 		const rule = css.match(/:where\([^)]*\):focus-visible:not\(([^)]*)\)\s*\{([^}]*)\}/);
 
 		expect(rule).not.toBeNull();
@@ -140,8 +140,20 @@ describe("app.css forward compatibility", () => {
 		expect(excepted).toContain(".field-control");
 		expect(excepted).toContain(".surface-control");
 		expect(excepted).toContain(".primary-fill-wipe");
-		expect(body).toContain("background-color: revert-layer;");
-		expect(body).toContain("color: revert-layer;");
+		// Tailwind v4 preflight also lives in @layer base, so `revert-layer` would
+		// roll back to the UA ButtonFace gray instead of the control's own surface.
+		expect(body).toContain("background-color: transparent;");
+		expect(body).toContain("color: inherit;");
+		expect(body).not.toContain("revert-layer");
+	});
+
+	it("keeps the focused nova control text on the foreground after the button reset", () => {
+		const buttonResetIndex = css.indexOf(":focus-visible:not(.field-control");
+		const controlColorIndex = css.indexOf('[data-slot="select-trigger"]:focus-visible');
+
+		expect(buttonResetIndex).toBeGreaterThanOrEqual(0);
+		expect(controlColorIndex).toBeGreaterThanOrEqual(0);
+		expect(controlColorIndex).toBeGreaterThan(buttonResetIndex);
 	});
 
 	it("leaves the popover color pair to the DS theme instead of redeclaring it", () => {

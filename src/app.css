@@ -176,18 +176,13 @@
 	[data-slot="select-trigger"] {
 		--tw-border-style: solid;
 	}
-	/* DS brand `button:focus-visible` paints `color: var(--focus-foreground)` while
-	   the nova controls keep their dark translucent background, so the value would
-	   render dark-on-dark. Keep the text on the app foreground. */
-	[data-slot="input"]:focus-visible,
-	[data-slot="select-trigger"]:focus-visible {
-		color: var(--foreground);
-	}
 	/* brand.css fills every focused button/role control with --focus-surface, which
 	   is the DS editorial fill. Non-DS controls (stock nova buttons, custom role
-	   controls) keep their own background, so revert that inversion there and fall
-	   back to the app ring outline. DS `.field-control`, `.surface-control` and
-	   `.primary-fill-wipe` deliberately keep the fill. */
+	   controls) keep their own background, so reset that inversion there — to
+	   `transparent`/`inherit` rather than `revert-layer`, since Tailwind v4
+	   preflight shares @layer base and would hand back the UA ButtonFace gray — and
+	   fall back to the app ring outline. DS `.field-control`, `.surface-control`
+	   and `.primary-fill-wipe` deliberately keep the fill. */
 	:where(
 			button,
 			[role="button"],
@@ -195,10 +190,18 @@
 			[role="radio"],
 			[role="switch"]
 		):focus-visible:not(.field-control, .surface-control, .primary-fill-wipe) {
-		background-color: revert-layer;
-		color: revert-layer;
+		background-color: transparent;
+		color: inherit;
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
+	}
+	/* DS brand `button:focus-visible` paints `color: var(--focus-foreground)` while
+	   the nova controls keep their dark translucent background, so the value would
+	   render dark-on-dark. Keep the text on the app foreground; it sits after the
+	   button reset above so it wins by source order. */
+	[data-slot="input"]:focus-visible,
+	[data-slot="select-trigger"]:focus-visible {
+		color: var(--foreground);
 	}
 	body {
 		@apply bg-background text-foreground;
