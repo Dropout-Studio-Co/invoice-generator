@@ -166,7 +166,7 @@
 	>
 		<span class="inline-flex items-center gap-2.5">
 			<ArrowLeft
-				class="size-4 transition-transform duration-300 ease-[var(--motion-ease)] group-hover:-translate-x-0.5"
+				class="size-4 transition-transform duration-300 ease-[var(--motion-ease)] group-hover:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
 				strokeWidth={2.25}
 				aria-hidden="true"
 			/>

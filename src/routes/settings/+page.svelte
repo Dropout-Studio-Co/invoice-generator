@@ -222,7 +222,7 @@
 					placeholder={maskedToken || "v1.0-…"}
 					autocomplete="off"
 					spellcheck="false"
-					class="w-full"
+					class="text-foreground focus-visible:text-foreground h-9 w-full pointer-coarse:h-11"
 				/>
 				<p class={cn(helperBase, "mt-2")}>
 					{#if connected}
@@ -242,7 +242,7 @@
 					placeholder="0123456789abcdef…"
 					autocomplete="off"
 					spellcheck="false"
-					class="w-full"
+					class="text-foreground focus-visible:text-foreground h-9 w-full pointer-coarse:h-11"
 				/>
 				<p class={cn(helperBase, "mt-2")}>
 					Found in the right sidebar of any account page in the Cloudflare dashboard.
@@ -261,13 +261,24 @@
 					>
 						<RefreshCw class={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
 					</button>
-					<Select.Root type="single" bind:value={model} name="cloudflareModel">
-						<Select.Trigger id="cf-model" class="w-full">
+					<Select.Root type="single" bind:value={model} name="cloudflareModel" items={modelItems}>
+						<Select.Trigger
+							id="cf-model"
+							class="text-foreground focus-visible:text-foreground data-placeholder:text-muted-foreground min-w-0 flex-1 data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-11"
+						>
 							<span class="min-w-0 truncate">{selectedModelLabel}</span>
 						</Select.Trigger>
-						<Select.Content>
+						<Select.Content
+							class="w-(--bits-select-anchor-width) max-w-(--bits-select-content-available-width)"
+						>
 							{#each modelItems as item (item.value)}
-								<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+								<Select.Item
+									value={item.value}
+									label={item.label}
+									class="*:break-words *:whitespace-normal pointer-coarse:min-h-11"
+								>
+									{item.label}
+								</Select.Item>
 							{/each}
 						</Select.Content>
 					</Select.Root>

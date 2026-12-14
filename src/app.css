@@ -164,6 +164,21 @@
 	* {
 		@apply border-none;
 	}
+	/* `border-none` zeroes --tw-border-style on every element, which leaves `.border`
+	   with no visible style. Restore it for the stock nova form controls and every
+	   element that opts into a border. */
+	.border,
+	[data-slot="input"],
+	[data-slot="select-trigger"] {
+		--tw-border-style: solid;
+	}
+	/* DS base `[data-slot]:focus-visible` sets `color: var(--focus-foreground)` while
+	   the nova controls keep their dark translucent background, so the value would
+	   render dark-on-dark. Keep the text on the app foreground. */
+	[data-slot="input"]:focus-visible,
+	[data-slot="select-trigger"]:focus-visible {
+		color: var(--foreground);
+	}
 	body {
 		@apply bg-background text-foreground;
 		touch-action: pan-y;
