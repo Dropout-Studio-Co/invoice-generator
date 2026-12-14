@@ -275,7 +275,7 @@
 								<Select.Item
 									value={item.value}
 									label={item.label}
-									class="*:break-words *:whitespace-normal pointer-coarse:min-h-11"
+									class="*:min-w-0 *:wrap-anywhere *:whitespace-normal pointer-coarse:min-h-11"
 								>
 									{item.label}
 								</Select.Item>
