@@ -113,4 +113,32 @@ describe("app.css forward compatibility", () => {
 		expect(blocks.length).toBeGreaterThan(0);
 		expect(blocks.some((block) => block.includes("var(--ease)"))).toBe(false);
 	});
+
+	it("imports the 4.0.0 theme before the brand layer that derives from it", () => {
+		const themeIndex = css.indexOf('@import "./lib/ds/styles/theme.css";');
+		const brandIndex = css.indexOf('@import "./lib/ds/styles/brand.css";');
+
+		expect(themeIndex).toBeGreaterThanOrEqual(0);
+		expect(brandIndex).toBeGreaterThanOrEqual(0);
+		expect(themeIndex).toBeLessThan(brandIndex);
+	});
+
+	it("no longer imports the retired tokens.css payload", () => {
+		expect(css).not.toContain("./lib/ds/styles/tokens.css");
+	});
+
+	it("defines --glass-blur-soft for the surfaces that still blur their scrim", () => {
+		expect(css).toMatch(/--glass-blur-soft:\s*4px;/);
+	});
+});
+
+describe("vendored DS manifest", () => {
+	const manifest = JSON.parse(
+		readFileSync(join(SRC_DIR, "..", "vendor", "ds-design-system", "manifest.json"), "utf8")
+	) as { dsVersion?: string; fileCount?: number };
+
+	it("pins the 4.0.0 payload", () => {
+		expect(manifest.dsVersion).toBe("4.0.0");
+		expect(manifest.fileCount).toBe(11);
+	});
 });

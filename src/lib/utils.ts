@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // so a class list mixing a custom text-* SIZE with a text-* COLOR keeps both —
 // otherwise they collapse into one text-* group and the loser is dropped (the
 // white-on-white button bug). Mirrors src/lib/ds/utils.ts; keep the list in sync
-// with the --text-* tokens in ds/styles/tokens.css.
+// with the --text-* tokens in ds/styles/brand.css.
 const twMerge = extendTailwindMerge({
 	extend: {
 		classGroups: {
