@@ -3,8 +3,8 @@
  *
  * ds-design-system 4.0.0 ships an 11-file payload: the signature primitives, the
  * `styles/*` CSS, `tv.ts` and `utils.ts`. The legacy root barrel (and its recipes)
- * goes away in the future sync, so surfaces must already import from the deep
- * entries — otherwise the next `sync-ds` breaks the build.
+ * is gone as of this sync, so surfaces import from the deep entries — otherwise
+ * `sync-ds` breaks the build.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -112,5 +112,64 @@ describe("app.css forward compatibility", () => {
 
 		expect(blocks.length).toBeGreaterThan(0);
 		expect(blocks.some((block) => block.includes("var(--ease)"))).toBe(false);
+	});
+
+	it("imports the 4.0.0 theme before the brand layer that derives from it", () => {
+		const themeIndex = css.indexOf('@import "./lib/ds/styles/theme.css";');
+		const brandIndex = css.indexOf('@import "./lib/ds/styles/brand.css";');
+
+		expect(themeIndex).toBeGreaterThanOrEqual(0);
+		expect(brandIndex).toBeGreaterThanOrEqual(0);
+		expect(themeIndex).toBeLessThan(brandIndex);
+	});
+
+	it("no longer imports the retired tokens.css payload", () => {
+		expect(css).not.toContain("./lib/ds/styles/tokens.css");
+	});
+
+	it("defines --glass-blur-soft for the surfaces that still blur their scrim", () => {
+		expect(css).toMatch(/--glass-blur-soft:\s*4px;/);
+	});
+
+	it("resets the brand fill-focus inversion on non-DS controls to transparent/inherit", () => {
+		const rule = css.match(/:where\([^)]*\):focus-visible:not\(([^)]*)\)\s*\{([^}]*)\}/);
+
+		expect(rule).not.toBeNull();
+		const excepted = rule?.[1] ?? "";
+		const body = rule?.[2] ?? "";
+		expect(excepted).toContain(".field-control");
+		expect(excepted).toContain(".surface-control");
+		expect(excepted).toContain(".primary-fill-wipe");
+		// Tailwind v4 preflight also lives in @layer base, so `revert-layer` would
+		// roll back to the UA ButtonFace gray instead of the control's own surface.
+		expect(body).toContain("background-color: transparent;");
+		expect(body).toContain("color: inherit;");
+		expect(body).not.toContain("revert-layer");
+	});
+
+	it("keeps the focused nova control text on the foreground after the button reset", () => {
+		const buttonResetIndex = css.indexOf(":focus-visible:not(.field-control");
+		const controlColorIndex = css.indexOf('[data-slot="select-trigger"]:focus-visible');
+
+		expect(buttonResetIndex).toBeGreaterThanOrEqual(0);
+		expect(controlColorIndex).toBeGreaterThanOrEqual(0);
+		expect(controlColorIndex).toBeGreaterThan(buttonResetIndex);
+	});
+
+	it("leaves the popover color pair to the DS theme instead of redeclaring it", () => {
+		const themeBlock = css.match(/@theme inline \{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+		expect(themeBlock).not.toMatch(/--color-popover(?:-foreground)?\s*:/);
+	});
+});
+
+describe("vendored DS manifest", () => {
+	const manifest = JSON.parse(
+		readFileSync(join(SRC_DIR, "..", "vendor", "ds-design-system", "manifest.json"), "utf8")
+	) as { dsVersion?: string; fileCount?: number };
+
+	it("pins the 4.0.0 payload", () => {
+		expect(manifest.dsVersion).toBe("4.0.0");
+		expect(manifest.fileCount).toBe(11);
 	});
 });

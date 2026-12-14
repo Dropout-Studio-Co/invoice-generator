@@ -2,10 +2,11 @@
  * Global stylesheet — Tailwind v4 CSS-first (no tailwind.config.js).
  *
  * Color / type / space / motion-ease tokens come from @dropout/ds — the single
- * source of visual truth. DS tokens.css supplies the ink ramp, semantic aliases,
- * the editorial layer (signal / ink-muted / hair), the type scale, fonts, radius,
- * shadows, --ease (bridged below to --motion-ease), the shell vars, the
- * @custom-variant set, and the base layer.
+ * source of visual truth. DS styles/theme.css supplies the base token set, and
+ * styles/brand.css derives the editorial layer (signal / ink-muted / hair, the
+ * surface ramps, focus, radius) plus the shell vars, the @custom-variant set and
+ * the base layer from it — so theme.css must load first. styles/animations.css
+ * adds the shared keyframes.
  * DS is VENDORED at src/lib/ds (run `bun run sync-ds` to refresh from the DS
  * repo). Tailwind v4 auto-scans src/, so the DS component classes (bg-signal,
  * border-hair, …) are generated with no `@source` needed.
@@ -17,7 +18,8 @@
  * App is DARK-ONLY (app.html hardcodes <html class="dark">) — the DS canonical theme.
  */
 @import "tailwindcss";
-@import "./lib/ds/styles/tokens.css";
+@import "./lib/ds/styles/theme.css";
+@import "./lib/ds/styles/brand.css";
 @import "./lib/ds/styles/animations.css";
 @import "tw-animate-css";
 @import "./lib/styles/chat-animations.css";
@@ -51,6 +53,10 @@
 
 	/* the generated invoice PDF preview paper stays literally white (out-of-scope doc) */
 	--preview-paper: hsl(0 0% 100%);
+
+	/* DS 3.x shipped this scrim blur token; 4.0.0 dropped it while the AI overlays
+	   (confirm dialog, mobile sheet, image upload) still blur through it. */
+	--glass-blur-soft: 4px;
 
 	/* status badges — original real colors (active green / inactive warm red) */
 	--status-active: hsl(150 42% 56%);
@@ -112,11 +118,9 @@
 }
 
 @theme inline {
-	/* shadcn popover + tool-only color utilities. The semantic palette
-	   (background/foreground/card/primary/…/destructive/border/input/ring),
+	/* Tool-only color utilities and alpha/scale extensions. The semantic palette
+	   (background/foreground/card/popover/primary/…/destructive/border/input/ring),
 	   fonts, radius-*, shadow-*, text-*, and leading-* all come from DS. */
-	--color-popover: var(--popover);
-	--color-popover-foreground: var(--popover-foreground);
 	--color-border-strong: var(--border-strong);
 	--color-courier-accent: var(--courier-accent);
 
@@ -172,9 +176,29 @@
 	[data-slot="select-trigger"] {
 		--tw-border-style: solid;
 	}
-	/* DS base `[data-slot]:focus-visible` sets `color: var(--focus-foreground)` while
+	/* brand.css fills every focused button/role control with --focus-surface, which
+	   is the DS editorial fill. Non-DS controls (stock nova buttons, custom role
+	   controls) keep their own background, so reset that inversion there — to
+	   `transparent`/`inherit` rather than `revert-layer`, since Tailwind v4
+	   preflight shares @layer base and would hand back the UA ButtonFace gray — and
+	   fall back to the app ring outline. DS `.field-control`, `.surface-control`
+	   and `.primary-fill-wipe` deliberately keep the fill. */
+	:where(
+			button,
+			[role="button"],
+			[role="checkbox"],
+			[role="radio"],
+			[role="switch"]
+		):focus-visible:not(.field-control, .surface-control, .primary-fill-wipe) {
+		background-color: transparent;
+		color: inherit;
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* DS brand `button:focus-visible` paints `color: var(--focus-foreground)` while
 	   the nova controls keep their dark translucent background, so the value would
-	   render dark-on-dark. Keep the text on the app foreground. */
+	   render dark-on-dark. Keep the text on the app foreground; it sits after the
+	   button reset above so it wins by source order. */
 	[data-slot="input"]:focus-visible,
 	[data-slot="select-trigger"]:focus-visible {
 		color: var(--foreground);
