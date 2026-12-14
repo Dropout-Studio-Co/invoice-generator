@@ -7,8 +7,8 @@ SvelteKit 5/Cloudflare Workers invoice tool with Better Auth, D1/Drizzle, guest 
 - Work only on `main`; use isolated worktrees for concurrent work.
 - Follow workspace git gates, autonomy, deployment, frontend-design, browser verification, and mandatory Swiss Design rules.
 - Pushes auto-deploy through Cloudflare Workers Builds; never run routine manual deploys.
-- Vendored DS lives in `src/lib/ds/`; refresh with `dropout-ds-sync`, never hand-edit it.
-- Generated shadcn components must not be hand-edited. Tailwind v4 is CSS-first.
+- Vendored DS lives in `src/lib/ds/`; refresh with `dropout-ds-sync`, never hand-edit it. Import only from the 4.0.0 surface — `$lib/ds/signature` (editorial primitives), `$lib/ds/utils`, `$lib/ds/tv`, `$lib/ds/styles/*` — never the legacy `$lib/ds` root barrel.
+- Generated shadcn components must not be hand-edited. Tailwind v4 is CSS-first. Form controls are stock `nova` shadcn-svelte (`src/lib/components/ui/input/`, `select/`); `cn` comes from `$lib/utils`.
 - Use Svelte 5 runes, strict TypeScript, and `$lib` aliases.
 
 ## Architecture and safety

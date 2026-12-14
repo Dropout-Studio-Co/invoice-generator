@@ -6,7 +6,7 @@
 <script lang="ts">
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { cn } from "$lib/utils";
-	import { Eyebrow } from "$lib/ds";
+	import { Eyebrow } from "$lib/ds/signature";
 	import { MoreVertical, type LucideIcon } from "@lucide/svelte";
 
 	// LucideIcon is the exported "an icon component" type (`Component<LucideProps>`). Do not use

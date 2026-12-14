@@ -128,9 +128,6 @@ jobs:
       - name: Unit tests
         run: bun run test
 
-      - name: Vendored design-system contract tests
-        run: bun run test:ds
-
   build:
     name: build
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import { cn } from "$lib/utils";
-	import { labelBase, helperBase } from "$lib/ds";
+	import { labelBase, helperBase } from "$lib/styles/typography";
 
 	/**
 	 * One settings field row. Label and control share a row while both have

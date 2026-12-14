@@ -2,7 +2,8 @@
 	import type { Component, Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import { cn } from "$lib/utils";
-	import { Heading, helperBase } from "$lib/ds";
+	import { Heading } from "$lib/ds/signature";
+	import { helperBase } from "$lib/styles/typography";
 
 	/**
 	 * One canonical Settings section card — a contextual raised surface with a

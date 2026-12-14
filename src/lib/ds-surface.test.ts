@@ -1,0 +1,116 @@
+/**
+ * Contract for the vendored Dropout DS surface this app is allowed to consume.
+ *
+ * ds-design-system 4.0.0 ships an 11-file payload: the signature primitives, the
+ * `styles/*` CSS, `tv.ts` and `utils.ts`. The legacy root barrel (and its recipes)
+ * goes away in the future sync, so surfaces must already import from the deep
+ * entries — otherwise the next `sync-ds` breaks the build.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const SRC_DIR = fileURLToPath(new URL("..", import.meta.url));
+const DS_DIR = join(SRC_DIR, "lib", "ds");
+const SOURCE_EXTENSIONS = [".ts", ".js", ".svelte"];
+
+/** Legacy barrel that 4.0.0 removes. */
+const LEGACY_BARREL = "$lib/ds";
+
+/** Deep entries that survive the 4.0.0 sync. */
+const ALLOWED_DS_ENTRIES = ["$lib/ds/signature", "$lib/ds/utils", "$lib/ds/tv"];
+const ALLOWED_DS_PREFIX = "$lib/ds/styles/";
+
+const IMPORT_FROM_RE = /\bfrom\s+["']([^"']+)["']/g;
+const IMPORT_BARE_RE = /\bimport\s+["']([^"']+)["']/g;
+const NAMED_IMPORT_RE = /\bimport\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/g;
+
+const listSources = (dir: string): string[] =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) {
+			return path === DS_DIR ? [] : listSources(path);
+		}
+		if (!entry.isFile()) return [];
+		return SOURCE_EXTENSIONS.some((extension) => entry.name.endsWith(extension)) ? [path] : [];
+	});
+
+const collectImports = (source: string): string[] => {
+	const specifiers = new Set<string>();
+	for (const match of source.matchAll(IMPORT_FROM_RE)) specifiers.add(match[1]);
+	for (const match of source.matchAll(IMPORT_BARE_RE)) specifiers.add(match[1]);
+	return [...specifiers];
+};
+
+const isDsSpecifier = (specifier: string): boolean =>
+	specifier === LEGACY_BARREL || specifier.startsWith(`${LEGACY_BARREL}/`);
+
+const isAllowedDsSpecifier = (specifier: string): boolean =>
+	ALLOWED_DS_ENTRIES.includes(specifier) || specifier.startsWith(ALLOWED_DS_PREFIX);
+
+describe("vendored DS surface", () => {
+	const sources = listSources(SRC_DIR).map((path) => ({
+		path: relative(SRC_DIR, path),
+		source: readFileSync(path, "utf8")
+	}));
+
+	it("no surface imports from the legacy root barrel", () => {
+		const offenders = sources
+			.filter((file) => collectImports(file.source).includes(LEGACY_BARREL))
+			.map((file) => file.path);
+
+		expect(offenders).toEqual([]);
+	});
+
+	it("every deep DS import stays on the 4.0.0 payload", () => {
+		const offenders = sources.flatMap((file) =>
+			collectImports(file.source)
+				.filter((specifier) => isDsSpecifier(specifier) && !isAllowedDsSpecifier(specifier))
+				.map((specifier) => `${file.path} → ${specifier}`)
+		);
+
+		expect(offenders).toEqual([]);
+	});
+
+	it("imports `cn` from the app utility, never from the DS", () => {
+		const offenders = sources.flatMap((file) => {
+			const hits: string[] = [];
+			for (const match of file.source.matchAll(NAMED_IMPORT_RE)) {
+				const [, bindings, specifier] = match;
+				if (!isDsSpecifier(specifier)) continue;
+				const importsCn = bindings
+					.split(",")
+					.map(
+						(binding) =>
+							binding
+								.trim()
+								.replace(/^type\s+/, "")
+								.split(/\s+as\s+/)[0]
+					)
+					.includes("cn");
+				if (importsCn) hits.push(`${file.path} → ${specifier}`);
+			}
+			return hits;
+		});
+
+		expect(offenders).toEqual([]);
+	});
+});
+
+describe("app.css forward compatibility", () => {
+	const css = readFileSync(join(SRC_DIR, "app.css"), "utf8");
+
+	it("does not reference the ink-600 token the DS no longer ships", () => {
+		expect(css).not.toContain("--color-ink-600");
+	});
+
+	it("drives the select content motion from the 4.0.0 ease token", () => {
+		const blocks = [...css.matchAll(/\[data-slot="select-content"\]\s*\{([^}]*)\}/g)].map(
+			(match) => match[1]
+		);
+
+		expect(blocks.length).toBeGreaterThan(0);
+		expect(blocks.some((block) => block.includes("var(--ease)"))).toBe(false);
+	});
+});

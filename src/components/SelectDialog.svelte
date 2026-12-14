@@ -6,7 +6,7 @@
 <script lang="ts">
 	import * as Dialog from "$lib/components/ui/dialog";
 	import { cn } from "$lib/utils";
-	import { Eyebrow } from "$lib/ds";
+	import { Eyebrow } from "$lib/ds/signature";
 	import { Check, ChevronDown } from "@lucide/svelte";
 
 	export interface SelectOption {
