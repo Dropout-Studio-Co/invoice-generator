@@ -8,7 +8,7 @@
 	import { authClient } from "$lib/auth-client";
 	import { cn } from "$lib/utils";
 	import * as Tooltip from "$lib/components/ui/tooltip";
-	import { IconButton } from "$lib/ds";
+	import { IconButton } from "$lib/ds/signature";
 	import { Power, Settings, User } from "@lucide/svelte";
 	import type { CurrentUser } from "$lib/types";
 

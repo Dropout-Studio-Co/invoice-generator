@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Heading, cn, helperBase } from "$lib/ds";
+	import { Heading } from "$lib/ds/signature";
+	import { cn } from "$lib/utils";
+	import { helperBase } from "$lib/styles/typography";
 </script>
 
 <div class="flex flex-col items-center gap-4 text-center sm:gap-6">

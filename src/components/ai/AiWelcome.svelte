@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { TrendingUp, Users, BellRing, HelpCircle } from "@lucide/svelte";
-	import { Heading } from "$lib/ds";
+	import { Heading } from "$lib/ds/signature";
 
 	let {
 		onSuggestionClick

@@ -4,7 +4,8 @@
  * Color / type / space / motion-ease tokens come from @dropout/ds — the single
  * source of visual truth. DS tokens.css supplies the ink ramp, semantic aliases,
  * the editorial layer (signal / ink-muted / hair), the type scale, fonts, radius,
- * shadows, --ease, the shell vars, the @custom-variant set, and the base layer.
+ * shadows, --ease (bridged below to --motion-ease), the shell vars, the
+ * @custom-variant set, and the base layer.
  * DS is VENDORED at src/lib/ds (run `bun run sync-ds` to refresh from the DS
  * repo). Tailwind v4 auto-scans src/, so the DS component classes (bg-signal,
  * border-hair, …) are generated with no `@source` needed.
@@ -34,8 +35,12 @@
 	--popover-foreground: var(--card-foreground);
 
 	/* a touch stronger than the DS hairline; legacy accent → signal (monochrome) */
-	--border-strong: var(--color-ink-600);
+	--border-strong: color-mix(in oklch, var(--foreground) 32%, var(--background));
 	--courier-accent: var(--signal);
+	/* Bridge for components still on the legacy `--ease` name: DS 4.0.0 renamed the
+	   motion ease token, and the app keeps `--ease` pointing at it until every
+	   surface finishes the rename. */
+	--ease: var(--motion-ease);
 
 	/* success / brand — original real colors (the payment chips + completeness
 	   badge read green from these; primary action buttons are decoupled to signal). */
@@ -158,6 +163,21 @@
 @layer base {
 	* {
 		@apply border-none;
+	}
+	/* `border-none` zeroes --tw-border-style on every element, which leaves `.border`
+	   with no visible style. Restore it for the stock nova form controls and every
+	   element that opts into a border. */
+	.border,
+	[data-slot="input"],
+	[data-slot="select-trigger"] {
+		--tw-border-style: solid;
+	}
+	/* DS base `[data-slot]:focus-visible` sets `color: var(--focus-foreground)` while
+	   the nova controls keep their dark translucent background, so the value would
+	   render dark-on-dark. Keep the text on the app foreground. */
+	[data-slot="input"]:focus-visible,
+	[data-slot="select-trigger"]:focus-visible {
+		color: var(--foreground);
 	}
 	body {
 		@apply bg-background text-foreground;
@@ -659,7 +679,7 @@ textarea,
 
 [data-slot="select-content"] {
 	--tw-duration: 120ms;
-	animation-timing-function: var(--ease);
+	animation-timing-function: var(--motion-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,8 @@
 <!--
 	Settings — the BYO Cloudflare connection for the AI Copilot. Signed-in only (the
-	loader redirects guests to /login). Built entirely from the vendored Dropout DS:
-	Eyebrow/Heading/Input/Select/StatusBadge/Cta + bodyBase/helperBase, dark-canonical, editorial.
+	loader redirects guests to /login). Editorial layer from the vendored Dropout DS
+	(Eyebrow/Heading/StatusBadge/Cta) with stock shadcn-svelte (nova) Input/Select
+	controls and the app's local typography recipes; dark-canonical.
 	Connecting an account is REQUIRED to use the Copilot; inference is billed to the user.
 -->
 <script lang="ts">
@@ -10,7 +11,11 @@
 	import { invalidateAll } from "$app/navigation";
 	import { authClient } from "$lib/auth-client";
 	import { ArrowLeft, RefreshCw, Fingerprint, Trash2, Cloud, Check } from "@lucide/svelte";
-	import { Eyebrow, Heading, Input, Select, StatusBadge, Cta, cn, bodyBase, helperBase, metaBase } from "$lib/ds";
+	import { Eyebrow, Heading, StatusBadge, Cta } from "$lib/ds/signature";
+	import { Input } from "$lib/components/ui/input";
+	import * as Select from "$lib/components/ui/select";
+	import { cn } from "$lib/utils";
+	import { bodyBase, helperBase, metaBase } from "$lib/styles/typography";
 	import { SettingsSection, SettingsRow, SettingsActions } from "$lib/components/settings";
 	import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "$lib/auth/biometric";
 	import type { PageData } from "./$types";
@@ -53,6 +58,10 @@
 	});
 
 	const modelItems = $derived(modelOptions.map(o => ({ value: o.id, label: o.label })));
+
+	// Trigger label mirrors the picker: an empty or unknown model id still reads as a
+	// prompt instead of a blank trigger.
+	const selectedModelLabel = $derived(modelItems.find(item => item.value === model)?.label ?? "Select a model");
 
 	let refreshing = $state(false);
 	const refreshModels = async () => {
@@ -213,7 +222,7 @@
 					placeholder={maskedToken || "v1.0-…"}
 					autocomplete="off"
 					spellcheck="false"
-					class="w-full"
+					class="text-foreground focus-visible:text-foreground h-9 w-full pointer-coarse:h-11"
 				/>
 				<p class={cn(helperBase, "mt-2")}>
 					{#if connected}
@@ -233,7 +242,7 @@
 					placeholder="0123456789abcdef…"
 					autocomplete="off"
 					spellcheck="false"
-					class="w-full"
+					class="text-foreground focus-visible:text-foreground h-9 w-full pointer-coarse:h-11"
 				/>
 				<p class={cn(helperBase, "mt-2")}>
 					Found in the right sidebar of any account page in the Cloudflare dashboard.
@@ -252,14 +261,27 @@
 					>
 						<RefreshCw class={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
 					</button>
-					<Select
-						id="cf-model"
-						name="cloudflareModel"
-						bind:value={model}
-						items={modelItems}
-						placeholder="Select a model"
-						class="w-full"
-					/>
+					<Select.Root type="single" bind:value={model} name="cloudflareModel" items={modelItems}>
+						<Select.Trigger
+							id="cf-model"
+							class="text-foreground focus-visible:text-foreground data-placeholder:text-muted-foreground min-w-0 flex-1 data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-11"
+						>
+							<span class="min-w-0 truncate">{selectedModelLabel}</span>
+						</Select.Trigger>
+						<Select.Content
+							class="w-(--bits-select-anchor-width) max-w-(--bits-select-content-available-width)"
+						>
+							{#each modelItems as item (item.value)}
+								<Select.Item
+									value={item.value}
+									label={item.label}
+									class="*:min-w-0 *:wrap-anywhere *:whitespace-normal pointer-coarse:min-h-11"
+								>
+									{item.label}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
 				</div>
 				<p class={cn(helperBase, "mt-2")}>
 					Kimi K2.7 Code is recommended. Others are experimental and may be less reliable.
