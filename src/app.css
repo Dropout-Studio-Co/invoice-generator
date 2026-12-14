@@ -118,11 +118,9 @@
 }
 
 @theme inline {
-	/* shadcn popover + tool-only color utilities. The semantic palette
-	   (background/foreground/card/primary/…/destructive/border/input/ring),
+	/* Tool-only color utilities and alpha/scale extensions. The semantic palette
+	   (background/foreground/card/popover/primary/…/destructive/border/input/ring),
 	   fonts, radius-*, shadow-*, text-*, and leading-* all come from DS. */
-	--color-popover: var(--popover);
-	--color-popover-foreground: var(--popover-foreground);
 	--color-border-strong: var(--border-strong);
 	--color-courier-accent: var(--courier-accent);
 
@@ -184,6 +182,23 @@
 	[data-slot="input"]:focus-visible,
 	[data-slot="select-trigger"]:focus-visible {
 		color: var(--foreground);
+	}
+	/* brand.css fills every focused button/role control with --focus-surface, which
+	   is the DS editorial fill. Non-DS controls (stock nova buttons, custom role
+	   controls) keep their own background, so revert that inversion there and fall
+	   back to the app ring outline. DS `.field-control`, `.surface-control` and
+	   `.primary-fill-wipe` deliberately keep the fill. */
+	:where(
+			button,
+			[role="button"],
+			[role="checkbox"],
+			[role="radio"],
+			[role="switch"]
+		):focus-visible:not(.field-control, .surface-control, .primary-fill-wipe) {
+		background-color: revert-layer;
+		color: revert-layer;
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
 	body {
 		@apply bg-background text-foreground;

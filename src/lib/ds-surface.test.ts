@@ -3,8 +3,8 @@
  *
  * ds-design-system 4.0.0 ships an 11-file payload: the signature primitives, the
  * `styles/*` CSS, `tv.ts` and `utils.ts`. The legacy root barrel (and its recipes)
- * goes away in the future sync, so surfaces must already import from the deep
- * entries — otherwise the next `sync-ds` breaks the build.
+ * is gone as of this sync, so surfaces import from the deep entries — otherwise
+ * `sync-ds` breaks the build.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -129,6 +129,25 @@ describe("app.css forward compatibility", () => {
 
 	it("defines --glass-blur-soft for the surfaces that still blur their scrim", () => {
 		expect(css).toMatch(/--glass-blur-soft:\s*4px;/);
+	});
+
+	it("reverts the brand fill-focus inversion on non-DS controls", () => {
+		const rule = css.match(/:where\([^)]*\):focus-visible:not\(([^)]*)\)\s*\{([^}]*)\}/);
+
+		expect(rule).not.toBeNull();
+		const excepted = rule?.[1] ?? "";
+		const body = rule?.[2] ?? "";
+		expect(excepted).toContain(".field-control");
+		expect(excepted).toContain(".surface-control");
+		expect(excepted).toContain(".primary-fill-wipe");
+		expect(body).toContain("background-color: revert-layer;");
+		expect(body).toContain("color: revert-layer;");
+	});
+
+	it("leaves the popover color pair to the DS theme instead of redeclaring it", () => {
+		const themeBlock = css.match(/@theme inline \{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+		expect(themeBlock).not.toMatch(/--color-popover(?:-foreground)?\s*:/);
 	});
 });
 

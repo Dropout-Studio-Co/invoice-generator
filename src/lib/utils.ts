@@ -1,36 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
+import { twMergeConfig } from "$lib/ds/utils";
 
 // Conditional class merge: clsx resolves truthiness, twMerge dedupes conflicting
-// Tailwind utilities (last wins). twMerge is taught the Dropout custom type scale
-// so a class list mixing a custom text-* SIZE with a text-* COLOR keeps both —
-// otherwise they collapse into one text-* group and the loser is dropped (the
-// white-on-white button bug). Mirrors src/lib/ds/utils.ts; keep the list in sync
-// with the --text-* tokens in ds/styles/brand.css.
-const twMerge = extendTailwindMerge({
-	extend: {
-		classGroups: {
-			"font-size": [
-				{
-					text: [
-						"micro",
-						"caption",
-						"label",
-						"body",
-						"body-lg",
-						"button",
-						"lead",
-						"subtitle",
-						"title-sm",
-						"title",
-						"title-lg",
-						"display"
-					]
-				}
-			]
-		}
-	}
-});
+// Tailwind utilities (last wins). The DS ships the twMerge config teaching the
+// Dropout custom type scale so a class list mixing a custom text-* SIZE with a
+// text-* COLOR keeps both — otherwise they collapse into one text-* group and the
+// loser is dropped (the white-on-white button bug). Using the DS export keeps the
+// app and the vendored primitives on one config.
+const twMerge = extendTailwindMerge(twMergeConfig);
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
