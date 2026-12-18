@@ -39,6 +39,8 @@ const FIELD_LABELS: Record<string, string> = {
 	serviceCurrency: "currency",
 	year: "year",
 	isActive: "active status",
+	issueMonth: "issue month",
+	dueMonth: "due month",
 	month: "month",
 	issueDay: "issue day",
 	dueDay: "due day"

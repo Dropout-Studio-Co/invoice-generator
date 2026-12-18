@@ -151,7 +151,8 @@ export const executors: {
 		const createdIds: string[] = [];
 		for (const month of sorted) {
 			const created = await api.post<InvoiceEntry>(`/api/clients/${args.clientId}/entries`, {
-				month
+				issueMonth: month,
+				dueMonth: month
 			});
 			session.aiAppendEntry(args.clientId, created);
 			createdIds.push(created.id);
@@ -165,8 +166,13 @@ export const executors: {
 	async updateInvoiceEntry(args) {
 		const before = { ...ensureEntry(args.clientId, args.entryId) };
 		const patch = args.patch;
-		if (patch.month && patch.month !== before.month) {
-			session.updateInvoiceEntry(args.clientId, args.entryId, "month", patch.month);
+		const issueMonth = patch.issueMonth ?? patch.month;
+		const dueMonth = patch.dueMonth ?? patch.month;
+		if (issueMonth && issueMonth !== before.issueMonth) {
+			session.updateInvoiceEntry(args.clientId, args.entryId, "issueMonth", issueMonth);
+		}
+		if (dueMonth && dueMonth !== before.dueMonth) {
+			session.updateInvoiceEntry(args.clientId, args.entryId, "dueMonth", dueMonth);
 		}
 		if (patch.issueDay !== undefined && patch.issueDay !== before.issueDay) {
 			session.updateInvoiceEntry(args.clientId, args.entryId, "issueDay", patch.issueDay);
@@ -188,7 +194,7 @@ export const executors: {
 		session.removeInvoiceEntry(args.clientId, args.entryId);
 		return {
 			inverse: inverseForRemoveInvoiceEntry(args.clientId, before),
-			summary: `Removed ${before.month} invoice.`
+			summary: `Removed ${before.issueMonth} invoice.`
 		};
 	},
 
@@ -210,7 +216,7 @@ export const executors: {
 				{ clientId: args.clientId, entryId: args.entryId },
 				before.isActive
 			),
-			summary: `Marked ${before.month} invoice ${args.isActive ? "active" : "inactive"}.`
+			summary: `Marked ${before.issueMonth} invoice ${args.isActive ? "active" : "inactive"}.`
 		};
 	},
 

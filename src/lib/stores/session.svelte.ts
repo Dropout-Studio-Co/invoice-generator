@@ -25,14 +25,46 @@ import type {
 } from "$lib/types";
 import { SvelteMap } from "svelte/reactivity";
 import { api, debounceSync, sync } from "$lib/api/client";
-import { MONTHS } from "$lib/invoice/months";
 import { countGeneratableInvoices } from "$lib/invoice/active";
+import { MONTHS } from "$lib/invoice/months";
+import {
+	normalizeEntryMonths,
+	resolveNewEntryMonths,
+	type EntryMonthInput
+} from "$lib/invoice/dates";
 import { readLocal, writeLocal } from "$lib/persistence/local";
 import { GUEST_SESSION_KEY, type GuestSessionSnapshot } from "$lib/persistence/keys";
 
 const currentYear = () => new Date().getFullYear();
 
 const TEXT_DEBOUNCE_MS = 400;
+
+interface StoredInvoiceEntry extends Partial<Omit<InvoiceEntry, "issueMonth" | "dueMonth">> {
+	id: string;
+	issueMonth?: unknown;
+	dueMonth?: unknown;
+	/** Legacy single-month field from pre-separate-picker guest snapshots. */
+	month?: unknown;
+}
+
+/** Upgrades a legacy guest entry (single `month`) or fills missing defaults. */
+const normalizeEntry = (entry: StoredInvoiceEntry): InvoiceEntry => {
+	const { issueMonth, dueMonth } = normalizeEntryMonths(entry);
+	return {
+		id: entry.id,
+		issueMonth,
+		dueMonth,
+		issueDay: typeof entry.issueDay === "string" ? entry.issueDay : "01",
+		dueDay: typeof entry.dueDay === "string" ? entry.dueDay : "07",
+		isActive: entry.isActive ?? true
+	};
+};
+
+const normalizeClients = (list: Client[]): Client[] =>
+	list.map((client) => ({
+		...client,
+		invoices: (client.invoices ?? []).map((entry) => normalizeEntry(entry as StoredInvoiceEntry))
+	}));
 
 export interface ClientPatch {
 	name?: string;
@@ -116,9 +148,9 @@ const createSessionStore = () => {
 		},
 		opts?: { authed?: boolean }
 	) => {
-		clients = initial.clients;
+		clients = normalizeClients(initial.clients);
 		selectedClientId = initial.selectedClientId;
-		expandedClients = initial.expandedClients;
+		expandedClients = initial.expandedClients ?? {};
 		authed = opts?.authed ?? false;
 	};
 
@@ -128,9 +160,11 @@ const createSessionStore = () => {
 	const loadGuest = () => {
 		const guest = readLocal<GuestSessionSnapshot>(GUEST_SESSION_KEY);
 		if (guest) {
-			clients = guest.clients;
-			selectedClientId = guest.selectedClientId;
-			expandedClients = guest.expandedClients;
+			clients = normalizeClients(guest.clients ?? []);
+			selectedClientId = guest.selectedClientId ?? null;
+			expandedClients = guest.expandedClients ?? {};
+			// Persist the upgraded shape once (legacy snapshots stored a single `month`).
+			saveLocal();
 		}
 	};
 
@@ -168,7 +202,8 @@ const createSessionStore = () => {
 			isActive: true,
 			invoices: (template?.invoices ?? []).map((e) => ({
 				id: crypto.randomUUID(),
-				month: e.month,
+				issueMonth: e.issueMonth,
+				dueMonth: e.dueMonth,
 				issueDay: e.issueDay,
 				dueDay: e.dueDay,
 				isActive: true
@@ -249,17 +284,16 @@ const createSessionStore = () => {
 		if (!authed) saveLocal();
 	};
 
-	// Builds a guest entry mirroring the server default: month defaults to the one
-	// AFTER the last entry (wrapping Dec→Jan) or January; issue/due days inherit.
-	const buildGuestEntry = (clientId: string, month?: MonthName): InvoiceEntry | null => {
+	// Builds a guest entry mirroring the server default: with no explicit month the
+	// issue month follows the last entry's issue month and the due month follows its
+	// due month (wrapping Dec→Jan); issue/due days inherit.
+	const buildGuestEntry = (clientId: string, input: EntryMonthInput = {}): InvoiceEntry | null => {
 		const client = clients.find((c) => c.id === clientId);
 		if (!client) return null;
 		const last = client.invoices[client.invoices.length - 1];
-		const nextMonth: MonthName =
-			month ?? (last ? MONTHS[(MONTHS.indexOf(last.month) + 1) % MONTHS.length] : "January");
 		return {
 			id: crypto.randomUUID(),
-			month: nextMonth,
+			...resolveNewEntryMonths(last, input),
 			issueDay: last?.issueDay ?? "01",
 			dueDay: last?.dueDay ?? "07",
 			isActive: true
@@ -289,14 +323,17 @@ const createSessionStore = () => {
 		for (const month of sorted) {
 			if (authed) {
 				const created = await sync(() =>
-					api.post<InvoiceEntry>(`/api/clients/${clientId}/entries`, { month })
+					api.post<InvoiceEntry>(`/api/clients/${clientId}/entries`, {
+						issueMonth: month,
+						dueMonth: month
+					})
 				);
 				if (!created) continue;
 				clients = clients.map((c) =>
 					c.id === clientId ? { ...c, invoices: [...c.invoices, created] } : c
 				);
 			} else {
-				const created = buildGuestEntry(clientId, month);
+				const created = buildGuestEntry(clientId, { issueMonth: month, dueMonth: month });
 				if (!created) continue;
 				clients = clients.map((c) =>
 					c.id === clientId ? { ...c, invoices: [...c.invoices, created] } : c
@@ -316,7 +353,7 @@ const createSessionStore = () => {
 	const updateInvoiceEntry = (
 		clientId: string,
 		entryId: string,
-		field: "month" | "issueDay" | "dueDay",
+		field: "issueMonth" | "dueMonth" | "issueDay" | "dueDay",
 		value: string
 	) => {
 		clients = clients.map((c) =>
@@ -332,13 +369,15 @@ const createSessionStore = () => {
 			return;
 		}
 		const body =
-			field === "month"
-				? { month: value as MonthName }
-				: field === "issueDay"
-					? { issueDay: value }
-					: { dueDay: value };
+			field === "issueMonth"
+				? { issueMonth: value as MonthName }
+				: field === "dueMonth"
+					? { dueMonth: value as MonthName }
+					: field === "issueDay"
+						? { issueDay: value }
+						: { dueDay: value };
 		const path = `/api/clients/${clientId}/entries/${entryId}`;
-		if (field === "month") {
+		if (field === "issueMonth" || field === "dueMonth") {
 			void sync(() => api.patch<void>(path, body));
 		} else {
 			debounceSync(`entry:${entryId}:${field}`, TEXT_DEBOUNCE_MS, () =>

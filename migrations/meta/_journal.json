@@ -43,6 +43,13 @@
       "when": 1781997013520,
       "tag": "0006_flaky_synch",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797599962459,
+      "tag": "0007_separate_issue_due_months",
+      "breakpoints": true
     }
   ]
 }

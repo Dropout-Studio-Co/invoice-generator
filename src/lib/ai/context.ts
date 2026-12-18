@@ -32,7 +32,8 @@ export interface ContextClient {
 export interface ContextInvoice {
 	token: string;
 	id: string;
-	month: string;
+	issueMonth: string;
+	dueMonth: string;
 	issueDay: string;
 	dueDay: string;
 	isActive: boolean;
@@ -82,7 +83,8 @@ const projectPaymentMethod = (method: SavedPaymentMethod, index: number): Contex
 const projectInvoice = (entry: InvoiceEntry, token: string): ContextInvoice => ({
 	token,
 	id: entry.id,
-	month: entry.month,
+	issueMonth: entry.issueMonth,
+	dueMonth: entry.dueMonth,
 	issueDay: entry.issueDay,
 	dueDay: entry.dueDay,
 	isActive: entry.isActive
@@ -138,7 +140,11 @@ const renderSummary = (payload: Omit<ContextPayload, "summaryText" | "tokenMap">
 			const total = c.invoices.length;
 			const active = c.invoices.filter((i) => i.isActive).length;
 			const monthList = c.invoices
-				.map((i) => `${i.token}=${i.month}${i.isActive ? "" : "·off"}`)
+				.map((i) => {
+					const months =
+						i.issueMonth === i.dueMonth ? i.issueMonth : `${i.issueMonth}→${i.dueMonth}`;
+					return `${i.token}=${months}${i.isActive ? "" : "·off"}`;
+				})
 				.join(", ");
 			const amountLabel = formatAmount(c.amount, c.currency as Currency);
 			lines.push(

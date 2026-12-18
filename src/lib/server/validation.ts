@@ -77,11 +77,17 @@ export const setClientMethodsSchema = z.object({
 });
 
 export const createEntrySchema = z.object({
+	issueMonth: monthSchema.optional(),
+	dueMonth: monthSchema.optional(),
+	// Legacy single-month alias accepted for older clients/imports.
 	month: monthSchema.optional()
 });
 
 export const updateEntrySchema = z
 	.object({
+		issueMonth: monthSchema.optional(),
+		dueMonth: monthSchema.optional(),
+		// Legacy single-month alias: updates both issueMonth and dueMonth.
 		month: monthSchema.optional(),
 		issueDay: dayStringSchema.optional(),
 		dueDay: dayStringSchema.optional(),

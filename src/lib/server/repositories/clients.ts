@@ -7,7 +7,7 @@ import { and, asc, eq, max, sql } from "drizzle-orm";
 import type { Database } from "../db";
 import { clients, clientPaymentMethods, invoiceEntries, paymentMethods } from "../schema";
 import type { Client, Currency, MonthName } from "$lib/types";
-import { MONTHS } from "$lib/invoice/months";
+import { resolveNewEntryMonths, type EntryMonthInput } from "$lib/invoice/dates";
 import { toClient, toInvoiceEntry } from "../dto";
 
 const currentYear = () => new Date().getFullYear();
@@ -113,7 +113,12 @@ const cloneFromTemplate = async (
 ): Promise<{
 	source: typeof clients.$inferSelect;
 	methodIds: string[];
-	entryShapes: { month: MonthName; issueDay: string; dueDay: string }[];
+	entryShapes: {
+		issueMonth: MonthName;
+		dueMonth: MonthName;
+		issueDay: string;
+		dueDay: string;
+	}[];
 } | null> => {
 	const source = await db
 		.select()
@@ -140,7 +145,8 @@ const cloneFromTemplate = async (
 		source,
 		methodIds: methodIdsRows.map((r) => r.id),
 		entryShapes: entryRows.map((e) => ({
-			month: e.month as MonthName,
+			issueMonth: e.issueMonth as MonthName,
+			dueMonth: e.dueMonth as MonthName,
 			issueDay: e.issueDay,
 			dueDay: e.dueDay
 		}))
@@ -197,7 +203,8 @@ export const createClient = async (
 	const entries = (template?.entryShapes ?? []).map((shape, i) => ({
 		id: crypto.randomUUID(),
 		clientId: id,
-		month: shape.month,
+		issueMonth: shape.issueMonth,
+		dueMonth: shape.dueMonth,
 		issueDay: shape.issueDay,
 		dueDay: shape.dueDay,
 		isActive: true,
@@ -302,14 +309,17 @@ export const setClientPaymentMethods = async (
 	return true;
 };
 
-/** Appends one entry. When month is omitted, defaults to the month AFTER the most recent entry
- * (wrapping Dec→Jan) or January if none exist; issueDay/dueDay inherit from the last entry.
+/** Appends one entry. With no explicit month, the issue month follows the month AFTER the
+ * most recent entry's issue month and the due month follows the most recent entry's due
+ * month (preserving any gap); first entry defaults to January/January. Explicit legacy
+ * `month` sets both months; explicit `issueMonth` alone defaults dueMonth to it.
+ * issueDay/dueDay inherit from the last entry.
  * @returns null if the client is not owned by userId. */
 export const addInvoiceEntry = async (
 	db: Database,
 	userId: string,
 	clientId: string,
-	month?: MonthName
+	input: EntryMonthInput = {}
 ) => {
 	if (!(await ownsClient(db, userId, clientId))) return null;
 
@@ -321,9 +331,15 @@ export const addInvoiceEntry = async (
 		.limit(1)
 		.get();
 
-	const nextMonth: MonthName =
-		month ??
-		(last ? MONTHS[(MONTHS.indexOf(last.month as MonthName) + 1) % MONTHS.length] : "January");
+	const { issueMonth, dueMonth } = resolveNewEntryMonths(
+		last
+			? {
+					issueMonth: last.issueMonth as MonthName,
+					dueMonth: last.dueMonth as MonthName
+				}
+			: null,
+		input
+	);
 
 	const id = crypto.randomUUID();
 	const position = await nextEntryPosition(db, clientId);
@@ -333,7 +349,8 @@ export const addInvoiceEntry = async (
 		.values({
 			id,
 			clientId,
-			month: nextMonth,
+			issueMonth,
+			dueMonth,
 			issueDay: last?.issueDay ?? "01",
 			dueDay: last?.dueDay ?? "07",
 			position
@@ -349,11 +366,22 @@ export const updateInvoiceEntry = async (
 	userId: string,
 	clientId: string,
 	entryId: string,
-	patch: { month?: MonthName; issueDay?: string; dueDay?: string; isActive?: boolean }
+	patch: {
+		issueMonth?: MonthName;
+		dueMonth?: MonthName;
+		/** Legacy single-month alias: updates both issueMonth and dueMonth. */
+		month?: MonthName;
+		issueDay?: string;
+		dueDay?: string;
+		isActive?: boolean;
+	}
 ) => {
 	if (!(await ownsClient(db, userId, clientId))) return false;
 	const fields: Record<string, unknown> = {};
-	if (patch.month !== undefined) fields.month = patch.month;
+	if (patch.issueMonth !== undefined) fields.issueMonth = patch.issueMonth;
+	else if (patch.month !== undefined) fields.issueMonth = patch.month;
+	if (patch.dueMonth !== undefined) fields.dueMonth = patch.dueMonth;
+	else if (patch.month !== undefined) fields.dueMonth = patch.month;
 	if (patch.issueDay !== undefined) fields.issueDay = patch.issueDay;
 	if (patch.dueDay !== undefined) fields.dueDay = patch.dueDay;
 	if (patch.isActive !== undefined) fields.isActive = patch.isActive;

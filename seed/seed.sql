@@ -40,17 +40,17 @@ VALUES ('seed-client-2', 'e2e-test-user', 'Bandhu Bazaar', 'BB', '+8801819876543
 
 -- Invoice entries (per-month rows; is_active is the paid/unpaid analog — this schema has no
 -- explicit status column). Mixed active/inactive across the two clients.
-INSERT OR REPLACE INTO invoice_entries (id, client_id, month, issue_day, due_day, is_active, position, created_at)
-VALUES ('seed-inv-1a', 'seed-client-1', 'May',  '01', '07', 1, 0, unixepoch('now'));
+INSERT OR REPLACE INTO invoice_entries (id, client_id, month, due_month, issue_day, due_day, is_active, position, created_at)
+VALUES ('seed-inv-1a', 'seed-client-1', 'May',  'May',  '01', '07', 1, 0, unixepoch('now'));
 
-INSERT OR REPLACE INTO invoice_entries (id, client_id, month, issue_day, due_day, is_active, position, created_at)
-VALUES ('seed-inv-1b', 'seed-client-1', 'June', '01', '07', 0, 1, unixepoch('now'));
+INSERT OR REPLACE INTO invoice_entries (id, client_id, month, due_month, issue_day, due_day, is_active, position, created_at)
+VALUES ('seed-inv-1b', 'seed-client-1', 'June', 'June', '01', '07', 0, 1, unixepoch('now'));
 
-INSERT OR REPLACE INTO invoice_entries (id, client_id, month, issue_day, due_day, is_active, position, created_at)
-VALUES ('seed-inv-2a', 'seed-client-2', 'May',  '01', '10', 1, 0, unixepoch('now'));
+INSERT OR REPLACE INTO invoice_entries (id, client_id, month, due_month, issue_day, due_day, is_active, position, created_at)
+VALUES ('seed-inv-2a', 'seed-client-2', 'May',  'May',  '01', '10', 1, 0, unixepoch('now'));
 
-INSERT OR REPLACE INTO invoice_entries (id, client_id, month, issue_day, due_day, is_active, position, created_at)
-VALUES ('seed-inv-2b', 'seed-client-2', 'June', '01', '10', 1, 1, unixepoch('now'));
+INSERT OR REPLACE INTO invoice_entries (id, client_id, month, due_month, issue_day, due_day, is_active, position, created_at)
+VALUES ('seed-inv-2b', 'seed-client-2', 'June', 'June', '01', '10', 1, 1, unixepoch('now'));
 
 -- Link payment methods to clients (ordered).
 INSERT OR REPLACE INTO client_payment_methods (client_id, payment_method_id, position)

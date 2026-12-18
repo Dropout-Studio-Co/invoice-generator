@@ -90,7 +90,7 @@
 				<Eyebrow as="span">Add months</Eyebrow>
 			</Dialog.Title>
 			<Dialog.Description class="text-ink-muted mt-1.5 text-left text-xs text-pretty">
-				Select months to schedule invoices for.
+				Select months to schedule invoices for. Each starts with matching issue and due months.
 			</Dialog.Description>
 		</Dialog.Header>
 

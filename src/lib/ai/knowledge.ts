@@ -25,11 +25,11 @@ export const KNOWLEDGE_CORPUS: KnowledgeChunk[] = [
 	},
 	{
 		id: "kb-invoice-id",
-		text: "Invoice IDs follow the format PREFIX-MMDD-YEAR, where PREFIX is the client's invoice prefix, MM is the month number, DD is the issue day, and YEAR is the client's year. Example: ACME-0101-2026. Service descriptions can include a {MONTH} token that is substituted per invoice."
+		text: "Invoice IDs follow the format PREFIX-MMDD-YEAR, where PREFIX is the client's invoice prefix, MM is the issue month number, DD is the issue day, and YEAR is the client's year. Example: ACME-0101-2026. Each invoice entry has independent issue and due months; if the due month comes before the issue month (for example December issue, January due), the due date falls in the following year. Service descriptions can include a {MONTH} token that is substituted with the invoice's issue month."
 	},
 	{
 		id: "kb-add-months",
-		text: "To queue invoices for several months at once, open a client and use the month picker to select multiple months. Each selected month becomes a separate invoice entry. The Copilot can add many months in one command, for example queueing January through June for a client."
+		text: "To queue invoices for several months at once, open a client and use the month picker to select multiple months. Each selected month becomes a separate invoice entry with that issue and due month; edit either month separately on the entry row. The Copilot can add many months in one command, for example queueing January through June for a client."
 	},
 	{
 		id: "kb-onboarding",

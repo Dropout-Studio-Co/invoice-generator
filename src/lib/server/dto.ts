@@ -35,7 +35,8 @@ export const toSavedPaymentMethod = (row: MethodRow): SavedPaymentMethod => ({
 
 export const toInvoiceEntry = (row: EntryRow): InvoiceEntry => ({
 	id: row.id,
-	month: row.month as MonthName,
+	issueMonth: row.issueMonth as MonthName,
+	dueMonth: row.dueMonth as MonthName,
 	issueDay: row.issueDay,
 	dueDay: row.dueDay,
 	isActive: row.isActive

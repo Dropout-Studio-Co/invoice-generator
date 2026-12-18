@@ -1,10 +1,13 @@
 <!--
-	One invoice schedule entry (month + issue/due day + active toggle). Renders as a table
-	row at sm+ (`as="row"`) or a stacked card on mobile (`as="card"`).
+	One invoice schedule entry: independent issue/due month pickers + day inputs + active
+	toggle. Renders as a table row at sm+ (`as="row"`) or a stacked card on mobile
+	(`as="card"`). An earlier due month rolls to the next year; a same-month due day before
+	the issue day is surfaced inline (see invoice/dates.ts).
 -->
 <script lang="ts">
 	import { session } from "$lib/stores/session.svelte";
 	import { MONTHS } from "$lib/invoice/months";
+	import { resolveEntryDates } from "$lib/invoice/dates";
 	import type { InvoiceEntry, MonthName } from "$lib/types";
 	import { cn } from "$lib/utils";
 	import Input from "$lib/components/ui/input.svelte";
@@ -15,14 +18,21 @@
 	import SelectDialog from "$src/components/SelectDialog.svelte";
 	import { fade } from "svelte/transition";
 	import { motionDuration } from "$lib/motion";
-	import { Trash2 } from "@lucide/svelte";
+	import { Trash2, TriangleAlert } from "@lucide/svelte";
 
 	let {
 		clientId,
 		clientActive,
+		clientYear,
 		entry,
 		as = "row"
-	}: { clientId: string; clientActive: boolean; entry: InvoiceEntry; as?: "row" | "card" } = $props();
+	}: {
+		clientId: string;
+		clientActive: boolean;
+		clientYear: number;
+		entry: InvoiceEntry;
+		as?: "row" | "card";
+	} = $props();
 
 	// inactive = visually dimmed (either gate off). suppressed = client off, so the entry's own
 	// toggle is disabled (can't activate an entry under an inactive client) with an explanatory tooltip.
@@ -31,6 +41,9 @@
 	const switchTone =
 		"data-[state=checked]:bg-status-active-track data-[state=unchecked]:bg-status-inactive-track status-transition touch-manipulation";
 
+	const MONTH_OPTIONS = MONTHS.map(month => ({ value: month, label: month }));
+	const dates = $derived(resolveEntryDates(entry, clientYear));
+
 	// Strip non-digits and write back to the DOM value so the field never shows rejected chars.
 	const handleNumericInput = (field: "issueDay" | "dueDay", e: Event) => {
 		const target = e.currentTarget as HTMLInputElement;
@@ -38,6 +51,13 @@
 		if (target.value !== filtered) target.value = filtered;
 		session.updateInvoiceEntry(clientId, entry.id, field, filtered);
 	};
+
+	const updateMonth = (field: "issueMonth" | "dueMonth", value: string) => {
+		session.updateInvoiceEntry(clientId, entry.id, field, value as MonthName);
+	};
+
+	const dayInputClass = (invalid: boolean) =>
+		cn("text-center tabular-nums", invalid && "border-destructive focus-visible:border-destructive");
 </script>
 
 {#snippet activeSwitch(size: "sm" | "default")}
@@ -72,6 +92,23 @@
 	{/if}
 {/snippet}
 
+{#snippet dateNotes()}
+	{#if dates.duePrecedesIssue}
+		<p
+			id="due-warning-{as}-{entry.id}"
+			class="text-destructive text-micro flex items-start gap-1 leading-snug text-pretty whitespace-normal"
+			role="status"
+		>
+			<TriangleAlert size={11} class="mt-0.5 shrink-0" aria-hidden="true" />
+			Due date is before issue date
+		</p>
+	{:else if dates.dueRollsOver}
+		<p class="text-ink-muted text-micro leading-snug whitespace-normal tabular-nums">
+			Due month falls in {dates.due.year}
+		</p>
+	{/if}
+{/snippet}
+
 {#if as === "row"}
 	<Table.Row
 		class={cn(
@@ -86,40 +123,63 @@
 					"before:bg-status-inactive-border before:absolute before:top-1.5 before:bottom-1.5 before:-left-1 before:w-[3px] before:rounded-full"
 			)}
 		>
-			<SelectDialog
-				value={entry.month}
-				title="Month"
-				columns={3}
-				options={MONTHS.map(m => ({ value: m, label: m }))}
-				onSelect={v => session.updateInvoiceEntry(clientId, entry.id, "month", v as MonthName)}
-				class="h-11 text-xs sm:h-8"
-			/>
+			<div class="flex items-center gap-1.5">
+				<div class="min-w-0 flex-1">
+					<SelectDialog
+						value={entry.issueMonth}
+						title="Issue month"
+						columns={3}
+						options={MONTH_OPTIONS}
+						onSelect={v => updateMonth("issueMonth", v)}
+						class="h-11 text-xs sm:h-8"
+					/>
+				</div>
+				<Input
+					id="issue-{as}-{entry.id}"
+					type="tel"
+					inputmode="numeric"
+					pattern="[0-9]*"
+					maxlength={2}
+					placeholder="01"
+					aria-label="Issue day"
+					value={entry.issueDay}
+					oninput={e => handleNumericInput("issueDay", e)}
+					class={cn("h-11 w-14 shrink-0 text-xs sm:h-8", dayInputClass(false))}
+				/>
+			</div>
 		</Table.Cell>
-		<Table.Cell class="w-[72px] px-1 py-1">
-			<Input
-				id="issue-{entry.id}"
-				type="tel"
-				inputmode="numeric"
-				pattern="[0-9]*"
-				maxlength={2}
-				placeholder="01"
-				value={entry.issueDay}
-				oninput={e => handleNumericInput("issueDay", e)}
-				class="h-11 text-center text-xs tabular-nums sm:h-8"
-			/>
-		</Table.Cell>
-		<Table.Cell class="w-[72px] px-1 py-1">
-			<Input
-				id="due-{entry.id}"
-				type="tel"
-				inputmode="numeric"
-				pattern="[0-9]*"
-				maxlength={2}
-				placeholder="07"
-				value={entry.dueDay}
-				oninput={e => handleNumericInput("dueDay", e)}
-				class="h-11 text-center text-xs tabular-nums sm:h-8"
-			/>
+		<Table.Cell class="px-1 py-1">
+			<div class="flex items-center gap-1.5">
+				<div class="min-w-0 flex-1">
+					<SelectDialog
+						value={entry.dueMonth}
+						title="Due month"
+						columns={3}
+						options={MONTH_OPTIONS}
+						onSelect={v => updateMonth("dueMonth", v)}
+						class="h-11 text-xs sm:h-8"
+					/>
+				</div>
+				<Input
+					id="due-{as}-{entry.id}"
+					type="tel"
+					inputmode="numeric"
+					pattern="[0-9]*"
+					maxlength={2}
+					placeholder="07"
+					aria-label="Due day"
+					aria-invalid={dates.duePrecedesIssue}
+					aria-describedby={dates.duePrecedesIssue ? `due-warning-${as}-${entry.id}` : undefined}
+					value={entry.dueDay}
+					oninput={e => handleNumericInput("dueDay", e)}
+					class={cn("h-11 w-14 shrink-0 text-xs sm:h-8", dayInputClass(dates.duePrecedesIssue))}
+				/>
+			</div>
+			{#if dates.duePrecedesIssue || dates.dueRollsOver}
+				<div class="mt-1">
+					{@render dateNotes()}
+				</div>
+			{/if}
 		</Table.Cell>
 		<Table.Cell class="w-12 px-1 py-1 text-center">
 			<div class="inline-flex items-center justify-center">
@@ -141,72 +201,91 @@
 {:else}
 	<div
 		class={cn(
-			"border-hair bg-card status-transition relative space-y-2.5 rounded-xl border p-3",
+			"border-hair bg-card status-transition relative space-y-3 rounded-xl border p-3",
 			inactive &&
 				"bg-status-inactive-bg before:bg-status-inactive-border opacity-80 before:absolute before:top-2 before:bottom-2 before:left-0 before:w-[3px] before:rounded-full"
 		)}
 		transition:fade={{ duration: motionDuration("fast") }}
 	>
 		<div class="flex items-start gap-2">
-			<div class="min-w-0 flex-1">
-				<SelectDialog
-					value={entry.month}
-					title="Month"
-					columns={3}
-					options={MONTHS.map(m => ({ value: m, label: m }))}
-					onSelect={v => session.updateInvoiceEntry(clientId, entry.id, "month", v as MonthName)}
-					class="h-10 text-sm"
-				/>
+			<div class="min-w-0 flex-1 space-y-3">
+				<div class="space-y-1">
+					<span class="text-ink-muted text-micro block tracking-[0.12em] uppercase"> Issue </span>
+					<div class="flex items-center gap-2">
+						<div class="min-w-0 flex-1">
+							<SelectDialog
+								value={entry.issueMonth}
+								title="Issue month"
+								columns={3}
+								options={MONTH_OPTIONS}
+								onSelect={v => updateMonth("issueMonth", v)}
+								class="h-11 min-w-0 px-2.5 text-sm"
+							/>
+						</div>
+						<Input
+							id="issue-{as}-{entry.id}"
+							type="tel"
+							inputmode="numeric"
+							pattern="[0-9]*"
+							maxlength={2}
+							placeholder="01"
+							aria-label="Issue day"
+							value={entry.issueDay}
+							oninput={e => handleNumericInput("issueDay", e)}
+							class={cn("h-11 w-14 shrink-0 text-sm", dayInputClass(false))}
+						/>
+					</div>
+				</div>
+				<div class="space-y-1">
+					<span class="text-ink-muted text-micro block tracking-[0.12em] uppercase"> Due </span>
+					<div class="flex items-center gap-2">
+						<div class="min-w-0 flex-1">
+							<SelectDialog
+								value={entry.dueMonth}
+								title="Due month"
+								columns={3}
+								options={MONTH_OPTIONS}
+								onSelect={v => updateMonth("dueMonth", v)}
+								class="h-11 min-w-0 px-2.5 text-sm"
+							/>
+						</div>
+						<Input
+							id="due-{as}-{entry.id}"
+							type="tel"
+							inputmode="numeric"
+							pattern="[0-9]*"
+							maxlength={2}
+							placeholder="07"
+							aria-label="Due day"
+							aria-invalid={dates.duePrecedesIssue}
+							aria-describedby={dates.duePrecedesIssue ? `due-warning-${as}-${entry.id}` : undefined}
+							value={entry.dueDay}
+							oninput={e => handleNumericInput("dueDay", e)}
+							class={cn("h-11 w-14 shrink-0 text-sm", dayInputClass(dates.duePrecedesIssue))}
+						/>
+					</div>
+				</div>
 			</div>
 			<Button
 				variant="ghost"
 				size="icon"
-				class="text-muted-foreground pointer-fine:hover:bg-destructive/10 pointer-fine:hover:text-destructive h-10 w-10 shrink-0 touch-manipulation"
+				class="text-muted-foreground pointer-fine:hover:bg-destructive/10 pointer-fine:hover:text-destructive h-11 w-11 shrink-0 touch-manipulation"
 				onclick={() => session.removeInvoiceEntry(clientId, entry.id)}
 				aria-label="Remove entry"
 			>
 				<Trash2 size={14} aria-hidden="true" />
 			</Button>
 		</div>
-		<div class="grid grid-cols-3 gap-2">
-			<div class="space-y-1">
-				<label for="issue-{entry.id}" class="text-ink-muted text-micro block tracking-[0.12em] uppercase">
-					Issue
-				</label>
-				<Input
-					id="issue-{entry.id}"
-					type="tel"
-					inputmode="numeric"
-					pattern="[0-9]*"
-					maxlength={2}
-					placeholder="01"
-					value={entry.issueDay}
-					oninput={e => handleNumericInput("issueDay", e)}
-					class="h-10 text-center text-sm tabular-nums"
-				/>
+
+		{#if dates.duePrecedesIssue || dates.dueRollsOver}
+			<div>
+				{@render dateNotes()}
 			</div>
-			<div class="space-y-1">
-				<label for="due-{entry.id}" class="text-ink-muted text-micro block tracking-[0.12em] uppercase">
-					Due
-				</label>
-				<Input
-					id="due-{entry.id}"
-					type="tel"
-					inputmode="numeric"
-					pattern="[0-9]*"
-					maxlength={2}
-					placeholder="07"
-					value={entry.dueDay}
-					oninput={e => handleNumericInput("dueDay", e)}
-					class="h-10 text-center text-sm tabular-nums"
-				/>
-			</div>
-			<div class="space-y-1">
-				<span class="text-ink-muted text-micro block tracking-[0.12em] uppercase"> Active </span>
-				<div class="flex h-10 items-center justify-center">
-					{@render activeSwitch("default")}
-				</div>
-			</div>
+		{/if}
+
+		<div class="flex items-center justify-between gap-2">
+			<span class="text-ink-muted text-micro tracking-[0.12em] uppercase">Active</span>
+			{@render activeSwitch("default")}
 		</div>
 	</div>
 {/if}

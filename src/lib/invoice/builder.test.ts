@@ -6,7 +6,8 @@ import { isMethodComplete } from "$lib/payments/registry";
 
 const entry = (over: Partial<InvoiceEntry> = {}): InvoiceEntry => ({
 	id: "entry-1",
-	month: "January",
+	issueMonth: "January",
+	dueMonth: "January",
 	issueDay: "05",
 	dueDay: "12",
 	isActive: true,
@@ -64,12 +65,18 @@ describe("invoice months", () => {
 describe("invoice number composition", () => {
 	it("composes prefix + zero-padded month + issue day + client year", () => {
 		expect(getInvoiceId(client(), entry())).toBe("ACME-0105-2026");
-		expect(getInvoiceId(client({ year: 2031 }), entry({ month: "July", issueDay: "09" }))).toBe(
-			"ACME-0709-2031"
-		);
-		expect(getInvoiceId(client(), entry({ month: "December", issueDay: "31" }))).toBe(
-			"ACME-1231-2026"
-		);
+		expect(
+			getInvoiceId(
+				client({ year: 2031 }),
+				entry({ issueMonth: "July", dueMonth: "July", issueDay: "09" })
+			)
+		).toBe("ACME-0709-2031");
+		expect(
+			getInvoiceId(
+				client(),
+				entry({ issueMonth: "December", dueMonth: "December", issueDay: "31" })
+			)
+		).toBe("ACME-1231-2026");
 	});
 
 	it("keeps the invoice id verbatim while sanitizing the download file name", () => {
@@ -108,12 +115,36 @@ describe("invoice template payload", () => {
 		expect(html).toContain("All amounts in BDT");
 	});
 
+	it("renders independent issue and due months and rolls the due year on a Dec→Jan boundary", () => {
+		const crossYear = entry({
+			issueMonth: "December",
+			issueDay: "20",
+			dueMonth: "January",
+			dueDay: "05"
+		});
+		const html = buildInvoiceHtml(client({ year: 2026 }), crossYear, fixed());
+		expect(getInvoiceId(client({ year: 2026 }), crossYear)).toBe("ACME-1220-2026");
+		expect(getFileName(client({ year: 2026 }), crossYear)).toBe("invoice-ACME-1220-2026.pdf");
+		expect(html).toContain("Issue Date</div><div>December 20, 2026");
+		expect(html).toContain("Due Date</div><div>January 05, 2027");
+
+		const sameYear = entry({
+			issueMonth: "March",
+			issueDay: "10",
+			dueMonth: "April",
+			dueDay: "15"
+		});
+		const sameYearHtml = buildInvoiceHtml(client({ year: 2031 }), sameYear, fixed());
+		expect(sameYearHtml).toContain("Issue Date</div><div>March 10, 2031");
+		expect(sameYearHtml).toContain("Due Date</div><div>April 15, 2031");
+	});
+
 	it("substitutes {MONTH} once and never re-scans inserted text", () => {
 		const html = buildInvoiceHtml(
 			client({
 				service: { description: "{MONTH} audit — keep {CSS} literal", amount: 0, currency: "USD" }
 			}),
-			entry({ month: "March" }),
+			entry({ issueMonth: "March", dueMonth: "April" }),
 			fixed()
 		);
 		expect(html).toMatch(/class="item-description">March audit — keep \{CSS\} literal<\/span>/);

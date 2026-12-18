@@ -4,8 +4,10 @@
  * to the client-side PDF pipeline (pdf/generator.ts).
  *
  * Invoice ID format: `{PREFIX}-{MM}{ISSUE_DAY}-{YEAR}` (e.g. `ACME-0101-2026`),
- * where MM is the two-digit month from MONTH_TO_NUMBER. Service description
- * supports a literal `{MONTH}` token (case-sensitive, single replace).
+ * where MM is the two-digit ISSUE month from MONTH_TO_NUMBER. Service description
+ * supports a literal `{MONTH}` token (case-sensitive, single replace) filled with
+ * the issue month. Issue and due dates carry independent months; an earlier due
+ * month rolls to the following year (see dates.ts).
  */
 import type { Client, Fixed, InvoiceEntry, SavedPaymentMethod } from "$lib/types";
 import { defaultTheme as theme } from "$lib/themes/default";
@@ -13,6 +15,7 @@ import { getMethodDef } from "$lib/payments/registry";
 import { formatAmount } from "$lib/format/currency";
 import { sanitizeFileSegment } from "$lib/format/filename";
 import { MONTH_TO_NUMBER } from "./months";
+import { resolveEntryDates } from "./dates";
 import { resolveTokens } from "./resolver";
 
 const escapeHtml = (value: string): string =>
@@ -72,11 +75,12 @@ const renderPaymentSection = (client: Client, fixed: Fixed): string => {
 };
 
 export const buildInvoiceHtml = (client: Client, entry: InvoiceEntry, fixed: Fixed): string => {
-	const mm = MONTH_TO_NUMBER[entry.month];
+	const mm = MONTH_TO_NUMBER[entry.issueMonth];
 	const invoiceId = `${client.invoicePrefix}-${mm}${entry.issueDay}-${client.year}`;
+	const dates = resolveEntryDates(entry, client.year);
 	const amount = formatAmount(client.service.amount, client.service.currency);
 	// Single literal `{MONTH}` substitution, applied before HTML-escaping below.
-	const description = client.service.description.replace("{MONTH}", entry.month);
+	const description = client.service.description.replace("{MONTH}", entry.issueMonth);
 
 	const clientDetails = [
 		client.phone ? `<div>${escapeHtml(client.phone)}</div>` : "",
@@ -90,10 +94,12 @@ export const buildInvoiceHtml = (client: Client, entry: InvoiceEntry, fixed: Fix
 
 	return resolveTokens(theme.html, {
 		INVOICE_ID: invoiceId,
-		MONTH: entry.month,
-		ISSUE_DAY: entry.issueDay,
-		DUE_DAY: entry.dueDay,
-		YEAR: String(client.year),
+		ISSUE_MONTH: dates.issue.month,
+		ISSUE_DAY: dates.issue.day,
+		ISSUE_YEAR: String(dates.issue.year),
+		DUE_MONTH: dates.due.month,
+		DUE_DAY: dates.due.day,
+		DUE_YEAR: String(dates.due.year),
 		FROM_NAME: escapeHtml(fixed.from.name),
 		FROM_PHONE: escapeHtml(fixed.from.phone),
 		FROM_EMAIL: escapeHtml(fixed.from.email),
@@ -111,14 +117,14 @@ export const buildInvoiceHtml = (client: Client, entry: InvoiceEntry, fixed: Fix
 
 // Duplicates the ID format built inline in buildInvoiceHtml; keep both in sync.
 export const getInvoiceId = (client: Client, entry: InvoiceEntry): string => {
-	const mm = MONTH_TO_NUMBER[entry.month];
+	const mm = MONTH_TO_NUMBER[entry.issueMonth];
 	return `${client.invoicePrefix}-${mm}${entry.issueDay}-${client.year}`;
 };
 
 // The prefix is user text, so it is sanitized for the download/ZIP name only —
 // the invoice ID above stays verbatim for display on the document.
 export const getFileName = (client: Client, entry: InvoiceEntry): string => {
-	const mm = MONTH_TO_NUMBER[entry.month];
+	const mm = MONTH_TO_NUMBER[entry.issueMonth];
 	const prefix = sanitizeFileSegment(client.invoicePrefix);
 	return `invoice-${prefix}-${mm}${entry.issueDay}-${client.year}.pdf`;
 };

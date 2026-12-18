@@ -91,7 +91,7 @@
 			"border-hair bg-ink-2/40 focus-visible:outline-signal inline-flex h-10 w-full touch-manipulation items-center justify-between gap-2 rounded-full border px-4 py-2  text-xs whitespace-nowrap transition-colors hover:border-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
 			className
 		)}
-		aria-label={title}
+		aria-label={displayedLabel ? `${title}: ${displayedLabel}` : title}
 	>
 		<span class={cn("truncate text-left", !displayedLabel && "text-ink-muted")}>
 			{displayedLabel || placeholder}

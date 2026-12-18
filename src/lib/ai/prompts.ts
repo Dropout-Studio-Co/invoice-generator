@@ -10,7 +10,7 @@
 import type { ToolCatalogEntry } from "./types";
 
 /** Bump when SYSTEM_PROMPT/turn-shaping changes — participates in the chat cache key so old cached turns are invalidated. */
-export const PROMPT_VERSION = "v3" as const;
+export const PROMPT_VERSION = "v4" as const;
 
 export const SYSTEM_PROMPT = `You are AI Copilot, embedded in an invoice-generator app for a single freelancer.
 

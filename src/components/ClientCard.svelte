@@ -64,7 +64,7 @@
 	};
 
 	const totalAmount = $derived(formatAmount(client.service.amount, client.service.currency));
-	const scheduledMonths = $derived(client.invoices.map(e => e.month));
+	const scheduledMonths = $derived(client.invoices.map(e => e.issueMonth));
 	const nameError = $derived(
 		nameTouched && !nameSchema.safeParse(client.name).success ? "Client name is required." : ""
 	);
@@ -301,7 +301,7 @@
 							<code class="bg-muted text-foreground text-caption rounded px-1 py-0.5">
 								{"{MONTH}"}
 							</code>
-							to auto-fill each invoice's month name (e.g. January).
+							to auto-fill each invoice's issue month (e.g. January).
 						</Field.FieldDescription>
 					</Field.Field>
 					<Field.Field class="gap-1.5">
@@ -424,16 +424,9 @@
 								<Table.Header>
 									<Table.Row class="border-border pointer-fine:hover:bg-transparent">
 										<Table.Head class="text-caption h-8 pl-0 tracking-wider uppercase">
-											Month
-										</Table.Head>
-										<Table.Head
-											class="text-caption h-8 w-[72px] text-center tracking-wider uppercase"
-										>
 											Issue
 										</Table.Head>
-										<Table.Head
-											class="text-caption h-8 w-[72px] text-center tracking-wider uppercase"
-										>
+										<Table.Head class="text-caption h-8 px-1 tracking-wider uppercase">
 											Due
 										</Table.Head>
 										<Table.Head class="text-caption h-8 w-12 text-center tracking-wider uppercase">
@@ -447,6 +440,7 @@
 										<InvoiceEntryRow
 											clientId={client.id}
 											clientActive={client.isActive}
+											clientYear={client.year}
 											{entry}
 											as="row"
 										/>
@@ -459,6 +453,7 @@
 								<InvoiceEntryRow
 									clientId={client.id}
 									clientActive={client.isActive}
+									clientYear={client.year}
 									{entry}
 									as="card"
 								/>

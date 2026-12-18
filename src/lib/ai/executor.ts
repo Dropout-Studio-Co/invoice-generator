@@ -94,7 +94,7 @@ const humanLabelFor = (toolName: string, args: unknown): string => {
 		case "removeInvoiceEntry": {
 			const c = session.clients.find((x) => x.id === a.clientId);
 			const e = c?.invoices.find((x) => x.id === a.entryId);
-			return `Delete the ${e?.month || ""} invoice for "${c?.name || a.clientId}"`;
+			return `Delete the ${e?.issueMonth || ""} invoice for "${c?.name || a.clientId}"`;
 		}
 		case "removePaymentMethod": {
 			const m = fixed.value.paymentMethods.find((x) => x.id === a.paymentMethodId);
@@ -113,7 +113,7 @@ const humanLabelFor = (toolName: string, args: unknown): string => {
 			const e = c?.invoices.find((x) => x.id === a.entryId);
 			const patch = (a.patch as Record<string, unknown>) ?? {};
 			const keys = Object.keys(patch).map(fieldLabel).join(", ");
-			return `Update ${keys} on the ${e?.month || ""} invoice for "${c?.name || a.clientId}"`;
+			return `Update ${keys} on the ${e?.issueMonth || ""} invoice for "${c?.name || a.clientId}"`;
 		}
 		default:
 			return toolLabel(toolName);

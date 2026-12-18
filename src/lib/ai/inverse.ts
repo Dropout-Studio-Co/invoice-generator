@@ -111,7 +111,8 @@ export const inverseForUpdateInvoiceEntry = (
 		clientId,
 		entryId,
 		patch: {
-			month: snapshot.month,
+			issueMonth: snapshot.issueMonth,
+			dueMonth: snapshot.dueMonth,
 			issueDay: snapshot.issueDay,
 			dueDay: snapshot.dueDay,
 			isActive: snapshot.isActive

@@ -51,7 +51,8 @@ export type MonthName =
 
 export interface InvoiceEntry {
 	id: string;
-	month: MonthName;
+	issueMonth: MonthName;
+	dueMonth: MonthName;
 	// Day-of-month strings, used verbatim in the invoice ID and date display
 	// (e.g. "01"); not parsed to numbers. isActive AND client.isActive gates
 	// generation — see invoice/active.ts.

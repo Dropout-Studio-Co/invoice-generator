@@ -25,6 +25,7 @@ import {
 import { setSelectedClientId, upsertFrom } from "./repositories/fixed";
 import { listMethodsByUser } from "./repositories/payment-methods";
 import { listClientsByUser } from "./repositories/clients";
+import { normalizeEntryMonths, type EntryMonthInput } from "$lib/invoice/dates";
 import { clients, invoiceEntries, paymentMethods } from "./schema";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -159,12 +160,14 @@ const insertClientFromSnapshot = async (
 		: [];
 	for (const e of invoices) {
 		const eid = crypto.randomUUID();
+		const months = normalizeEntryMonths(e as EntryMonthInput);
 		await db
 			.insert(invoiceEntries)
 			.values({
 				id: eid,
 				clientId: id,
-				month: (asString(e.month) ?? "January") as MonthName,
+				issueMonth: months.issueMonth,
+				dueMonth: months.dueMonth,
 				issueDay: asString(e.issueDay) ?? "01",
 				dueDay: asString(e.dueDay) ?? "07",
 				isActive: typeof e.isActive === "boolean" ? e.isActive : true,
@@ -181,12 +184,14 @@ const insertEntryFromSnapshot = async (
 	clientId: string,
 	snapshot: Record<string, unknown>
 ): Promise<void> => {
+	const months = normalizeEntryMonths(snapshot as EntryMonthInput);
 	await db
 		.insert(invoiceEntries)
 		.values({
 			id: crypto.randomUUID(),
 			clientId,
-			month: (asString(snapshot.month) ?? "January") as MonthName,
+			issueMonth: months.issueMonth,
+			dueMonth: months.dueMonth,
 			issueDay: asString(snapshot.issueDay) ?? "01",
 			dueDay: asString(snapshot.dueDay) ?? "07",
 			isActive: typeof snapshot.isActive === "boolean" ? snapshot.isActive : true,
@@ -313,8 +318,11 @@ export const applyInverse = async (
 			const patch = (args.patch as Record<string, unknown>) ?? {};
 			if (!clientId || !entryId) throw new UndoInvalidatedError("Missing ids");
 			await ensureEntryExists(db, clientId, entryId);
+			// Legacy inverses carried a single `month` patch; map it to both months.
+			const legacyMonth = asString(patch.month) as MonthName | undefined;
 			await updateInvoiceEntry(db, userId, clientId, entryId, {
-				month: (asString(patch.month) as MonthName) ?? undefined,
+				issueMonth: (asString(patch.issueMonth) as MonthName | undefined) ?? legacyMonth,
+				dueMonth: (asString(patch.dueMonth) as MonthName | undefined) ?? legacyMonth,
 				issueDay: asString(patch.issueDay),
 				dueDay: asString(patch.dueDay),
 				isActive: typeof patch.isActive === "boolean" ? patch.isActive : undefined

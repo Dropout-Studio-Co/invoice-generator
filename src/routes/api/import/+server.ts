@@ -17,7 +17,10 @@ const savedPaymentMethodSchema = z.object({
 
 const invoiceEntrySchema = z.object({
 	id: z.string(),
-	month: z.string(),
+	// Legacy snapshots carry only `month`; newer ones carry issueMonth/dueMonth.
+	month: z.string().optional(),
+	issueMonth: z.string().optional(),
+	dueMonth: z.string().optional(),
 	issueDay: z.string().optional().default("01"),
 	dueDay: z.string().optional().default("07"),
 	isActive: z.boolean().optional().default(true)

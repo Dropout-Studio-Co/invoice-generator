@@ -8,7 +8,8 @@ import {
 
 const entry = (id: string, month: MonthName, isActive = true): InvoiceEntry => ({
 	id,
-	month,
+	issueMonth: month,
+	dueMonth: month,
 	issueDay: "01",
 	dueDay: "07",
 	isActive

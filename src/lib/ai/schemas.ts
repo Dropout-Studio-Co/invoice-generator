@@ -82,6 +82,9 @@ export const argSchemas = {
 		entryId: z.string().min(1),
 		patch: z
 			.object({
+				issueMonth: monthEnum.optional(),
+				dueMonth: monthEnum.optional(),
+				// Legacy single-month alias still accepted from older transcripts.
 				month: monthEnum.optional(),
 				issueDay: z
 					.string()

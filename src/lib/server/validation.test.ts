@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MONTHS } from "$lib/invoice/months";
 import {
 	createClientSchema,
+	createEntrySchema,
 	createMethodSchema,
 	reorderSchema,
 	setSelectedSchema,
@@ -42,20 +43,42 @@ describe("updateClientSchema", () => {
 });
 
 describe("updateEntrySchema", () => {
-	it("accepts every calendar month and partial day strings", () => {
-		expect(MONTHS.every((month) => updateEntrySchema.safeParse({ month }).success)).toBe(true);
+	it("accepts every calendar month for both issue and due, plus partial day strings", () => {
+		expect(
+			MONTHS.every(
+				(month) =>
+					updateEntrySchema.safeParse({ issueMonth: month }).success &&
+					updateEntrySchema.safeParse({ dueMonth: month }).success
+			)
+		).toBe(true);
 		expect(updateEntrySchema.safeParse({ issueDay: "", dueDay: "7" }).success).toBe(true);
 		expect(updateEntrySchema.safeParse({ issueDay: "07" }).success).toBe(true);
+	});
+
+	it("keeps accepting the legacy single-month alias", () => {
+		expect(MONTHS.every((month) => updateEntrySchema.safeParse({ month }).success)).toBe(true);
 	});
 
 	it("rejects malformed days and unknown months", () => {
 		expect(updateEntrySchema.safeParse({ issueDay: "123" }).success).toBe(false);
 		expect(updateEntrySchema.safeParse({ issueDay: "-1" }).success).toBe(false);
+		expect(updateEntrySchema.safeParse({ issueMonth: "Jan" }).success).toBe(false);
+		expect(updateEntrySchema.safeParse({ dueMonth: "Jan" }).success).toBe(false);
 		expect(updateEntrySchema.safeParse({ month: "Jan" }).success).toBe(false);
 	});
 
 	it("rejects an empty patch", () => {
 		expect(updateEntrySchema.safeParse({}).success).toBe(false);
+	});
+});
+
+describe("createEntrySchema", () => {
+	it("accepts separate issueMonth/dueMonth, the legacy month alias, or no body fields", () => {
+		expect(createEntrySchema.safeParse({}).success).toBe(true);
+		expect(createEntrySchema.safeParse({ issueMonth: "May" }).success).toBe(true);
+		expect(createEntrySchema.safeParse({ issueMonth: "May", dueMonth: "June" }).success).toBe(true);
+		expect(createEntrySchema.safeParse({ month: "May" }).success).toBe(true);
+		expect(createEntrySchema.safeParse({ issueMonth: "May", dueMonth: "Jan" }).success).toBe(false);
 	});
 });
 

@@ -98,7 +98,7 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
 	{
 		name: "addInvoiceEntries",
 		description:
-			"Add one or more invoice entries for a client. Each month becomes its own entry. Sorted by calendar order automatically.",
+			"Add one or more invoice entries for a client. Each month becomes its own entry (used as both issue and due month; edit independently later). Sorted by calendar order automatically.",
 		safetyTier: "A",
 		parameters: {
 			type: "object",
@@ -116,7 +116,8 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
 	},
 	{
 		name: "updateInvoiceEntry",
-		description: "Edit fields on an existing invoice entry.",
+		description:
+			"Edit fields on an existing invoice entry. Issue and due months can be set independently.",
 		safetyTier: "A",
 		parameters: {
 			type: "object",
@@ -126,7 +127,8 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
 				patch: {
 					type: "object",
 					properties: {
-						month: { type: "string", enum: monthEnum },
+						issueMonth: { type: "string", enum: monthEnum },
+						dueMonth: { type: "string", enum: monthEnum },
 						issueDay: { type: "string" },
 						dueDay: { type: "string" },
 						isActive: { type: "boolean" }

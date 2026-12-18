@@ -19,6 +19,7 @@ import {
 } from "../schema";
 import type { Currency, Fixed } from "$lib/types";
 import type { GuestSessionSnapshot } from "$lib/persistence/keys";
+import { normalizeEntryMonths, type EntryMonthInput } from "$lib/invoice/dates";
 
 export interface GuestImportSnapshot {
 	fixed: Fixed | null;
@@ -103,11 +104,13 @@ export const importGuestSnapshot = async (
 			})
 		);
 		(c.invoices ?? []).forEach((e, ei) => {
+			const months = normalizeEntryMonths(e as unknown as EntryMonthInput);
 			statements.push(
 				db.insert(invoiceEntries).values({
 					id: crypto.randomUUID(),
 					clientId: newId,
-					month: e.month,
+					issueMonth: months.issueMonth,
+					dueMonth: months.dueMonth,
 					issueDay: e.issueDay ?? "01",
 					dueDay: e.dueDay ?? "07",
 					isActive: e.isActive ?? true,

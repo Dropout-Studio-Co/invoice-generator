@@ -232,7 +232,10 @@ export const invoiceEntries = sqliteTable(
 		clientId: text("client_id")
 			.notNull()
 			.references(() => clients.id, { onDelete: "cascade" }),
-		month: text("month").$type<MonthName>().notNull(),
+		// The physical `month` column predates separate issue/due months; it holds
+		// issueMonth (the invoice month used by the ID, {MONTH} token, and sorting).
+		issueMonth: text("month").$type<MonthName>().notNull(),
+		dueMonth: text("due_month").$type<MonthName>().notNull().default("January"),
 		issueDay: text("issue_day").notNull().default("01"),
 		dueDay: text("due_day").notNull().default("07"),
 		isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
