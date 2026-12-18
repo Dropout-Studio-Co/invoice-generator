@@ -26,6 +26,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
 	{
+		date: "2026-12-18",
+		title: "Set separate issue and due months",
+		summary:
+			"Each invoice entry now lets you choose its issue month and due month independently, with automatic next-year rollover when the due month falls before the issue month. Invalid or reversed dates are flagged before PDFs are generated.",
+		category: "New feature"
+	},
+	{
 		date: "2026-06-03",
 		title: "More reliable invoice cards",
 		summary:
