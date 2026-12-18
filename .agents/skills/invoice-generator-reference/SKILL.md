@@ -1,6 +1,6 @@
 ---
 name: invoice-generator-reference
-description: Detailed invoice architecture, auth, persistence, AI copilot, tooling, migrations, testing, and operational constraints. Read before changing those areas.
+description: Detailed invoice architecture, auth, persistence, tooling, migrations, testing, and operational constraints. Read before changing those areas.
 ---
 
 # AGENTS.md
@@ -9,7 +9,7 @@ description: Detailed invoice architecture, auth, persistence, AI copilot, tooli
 
 **All work must be done on `main`. Never create a new branch unless Rahi explicitly instructs you to do so.**
 
-This file provides guidance to AI coding agent (the coding-agent platform) when working with code in this repository. Workspace-wide conventions (git/worktree workflow, Conventional Commits, visual verification, shared SvelteKit/Workers/Better-Auth/BYO-AI stack) live in the parent `tools/` and `projects/` AGENTS.md files — not repeated here.
+This file provides guidance to AI coding agent (the coding-agent platform) when working with code in this repository. Workspace-wide conventions (git/worktree workflow, Conventional Commits, visual verification, shared SvelteKit/Workers/Better-Auth stack) live in the parent `tools/` and `projects/` AGENTS.md files — not repeated here.
 
 Follow the workspace `frontend-design` selection rule. The existing Dropout DS and invoice-tool
 visual language win during constrained work.
@@ -18,32 +18,31 @@ visual language win during constrained work.
 
 ## Project Overview
 
-A SvelteKit app that generates batches of PDF invoices. Users configure a fixed sender identity and payment methods, add multiple clients (each with service details and a list of invoice months), then trigger bulk generation. Each invoice is rendered as HTML, captured via `html2canvas`, and exported to a jsPDF Blob. Multiple PDFs can be downloaded via the File System Access API (directory picker) or, if unavailable, as sequential individual downloads. A ZIP fallback is also available. An optional AI Copilot lets users drive the same client and invoice operations through natural-language commands.
+A SvelteKit app that generates batches of PDF invoices. Users configure a fixed sender identity and payment methods, add multiple clients (each with service details and a list of invoice months), then trigger bulk generation. Each invoice is rendered as HTML, captured via `html2canvas`, and exported to a jsPDF Blob. Multiple PDFs can be downloaded via the File System Access API (directory picker) or, if unavailable, as sequential individual downloads. A ZIP fallback is also available.
 
-**Stack**: SvelteKit 2 + Svelte 5 runes, Tailwind CSS v4, Dropout Design System (`@dropout/ds`, vendored) + shadcn-svelte, Cloudflare Workers, Better Auth (Google OAuth + One Tap + passkeys), Cloudflare D1, Drizzle ORM, Cloudflare Workers AI, Bun.
+**Stack**: SvelteKit 2 + Svelte 5 runes, Tailwind CSS v4, Dropout Design System (`@dropout/ds`, vendored) + shadcn-svelte, Cloudflare Workers, Better Auth (Google OAuth + One Tap + passkeys), Cloudflare D1, Drizzle ORM, Bun.
 
-**Auth-optional**: the full builder works signed-out — guest data persists to **localStorage** (the PDF pipeline is client-side anyway). There is **no auth guard / no `/login` redirect**. Sign-in via Better Auth (Google OAuth/One Tap, or a passkey) is an _optional_ upgrade: signing in migrates the guest workspace into D1 (one-time, on first sign-in), syncs all data server-side (sender info, payment methods, clients, invoice entries, AI Copilot conversations), and unlocks the AI Copilot (which additionally requires a connected bring-your-own Cloudflare account — see AI Copilot).
+**Auth-optional**: the full builder works signed-out — guest data persists to **localStorage** (the PDF pipeline is client-side anyway). There is **no auth guard / no `/login` redirect**. Sign-in via Better Auth (Google OAuth/One Tap, or a passkey) is an _optional_ upgrade: signing in migrates the guest workspace into D1 (one-time, on first sign-in), syncs all data server-side (sender info, payment methods, clients, invoice entries).
 
 ---
 
 ## Tech Stack
 
-| Layer           | Technology                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Framework       | SvelteKit 2.x (Svelte 5 with runes)                                                                                      |
-| Language        | TypeScript (strict mode)                                                                                                 |
-| Styling         | Tailwind CSS v4 (CSS-first; tokens from `@dropout/ds`)                                                                   |
-| UI Components   | Dropout Design System (`@dropout/ds`, vendored) + shadcn-svelte                                                          |
-| Authentication  | Better Auth (Google OAuth + One Tap + passkeys, optional sign-in)                                                        |
-| Database        | Cloudflare D1 (SQLite via Drizzle ORM)                                                                                   |
-| AI              | Bring-your-own Cloudflare Workers AI (REST, user's account) + RAG (qwen3 embeddings → bge reranker on owner's Vectorize) |
-| Validation      | Zod                                                                                                                      |
-| PDF Rendering   | html2canvas + jsPDF                                                                                                      |
-| ZIP Packaging   | fflate (`zipSync`, `level: 0`)                                                                                           |
-| Animations      | GSAP 3 (motion, view transitions); shadcn Progress/Skeleton                                                              |
-| Deployment      | Cloudflare Workers                                                                                                       |
-| Package Manager | Bun                                                                                                                      |
-| Linting         | ESLint 10 flat config + Prettier                                                                                         |
+| Layer           | Technology                                                        |
+| --------------- | ----------------------------------------------------------------- |
+| Framework       | SvelteKit 2.x (Svelte 5 with runes)                               |
+| Language        | TypeScript (strict mode)                                          |
+| Styling         | Tailwind CSS v4 (CSS-first; tokens from `@dropout/ds`)            |
+| UI Components   | Dropout Design System (`@dropout/ds`, vendored) + shadcn-svelte   |
+| Authentication  | Better Auth (Google OAuth + One Tap + passkeys, optional sign-in) |
+| Database        | Cloudflare D1 (SQLite via Drizzle ORM)                            |
+| Validation      | Zod                                                               |
+| PDF Rendering   | html2canvas + jsPDF                                               |
+| ZIP Packaging   | fflate (`zipSync`, `level: 0`)                                    |
+| Animations      | GSAP 3 (motion, view transitions); shadcn Progress/Skeleton       |
+| Deployment      | Cloudflare Workers                                                |
+| Package Manager | Bun                                                               |
+| Linting         | ESLint 10 flat config + Prettier                                  |
 
 ---
 
@@ -87,7 +86,7 @@ Route files use `$src/components/...`; library files use `$lib/...`. Never use r
 
 **HARD RULE — the Dropout DS guidelines are binding.** Every UI/design change in this repo MUST obey **`~/Desktop/projects/ds-design-system/GUIDELINES.md`** — the law for all UI: tokens, typography, layout shells, the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit), overlay/glass tokens, motion, a11y. Non-negotiable: theme via tokens, **never recolor a component**, components before custom markup. This applies automatically to every UI task whether or not the request mentions it. This project vendors `@dropout/ds` at `src/lib/ds/`.
 
-The frontend runs on the **Dropout Design System** (`@dropout/ds`), **vendored** at `src/lib/ds/` — NOT an npm/`file:`/workspace dependency (a sibling-path dependency breaks Cloudflare git-push auto-deploy). DS is the single source of visual truth: `app.css` imports `ds/styles/tokens.css` + `ds/styles/animations.css` (ink ramp, semantic aliases, type scale, fonts, radius, shadows, `--ease`, base layer, `@custom-variant` set). `app.css` adds only tool-specific token aliases (`--popover`, `--status-*`, `--chat-*`, `--surface`, `--preview-paper`) repointed to DS primitives, plus app keyframes and the invoice-preview stage.
+The frontend runs on the **Dropout Design System** (`@dropout/ds`), **vendored** at `src/lib/ds/` — NOT an npm/`file:`/workspace dependency (a sibling-path dependency breaks Cloudflare git-push auto-deploy). DS is the single source of visual truth: `app.css` imports `ds/styles/tokens.css` + `ds/styles/animations.css` (ink ramp, semantic aliases, type scale, fonts, radius, shadows, `--ease`, base layer, `@custom-variant` set). `app.css` adds only tool-specific token aliases (`--popover`, `--status-*`, `--surface`, `--preview-paper`) repointed to DS primitives, plus the invoice-preview stage.
 
 `$lib/ds/signature` exports the editorial components — `Cta`, `IconButton`, `Heading`, `Eyebrow`, `StatusBadge` — with `$lib/ds/utils` and `$lib/ds/tv` as the other supported deep entries. The legacy `$lib/ds` root barrel, its `ui/*` kit, and its style-string recipes are gone, and with them the `bun run test:ds` contract suite; import from the deep entries only. The four prose recipes this app used (`labelBase`, `bodyBase`, `helperBase`, `metaBase`) now live app-side in `$lib/styles/typography.ts`, and the settings primitives (`SettingsSection`, `SettingsRow`, `SettingsActions`) in `$lib/components/settings/`. Form controls are **stock** `shadcn-svelte` (`nova`) primitives in `$lib/components/ui/` (`input/`, `select/`) — never hand-edited — and resolve to DS token values with no per-component re-theming. The app is **dark-only** — `app.html` hardcodes `<html class="dark">` (the DS canonical theme). Note `cn()` is imported from `$lib/utils` app-wide, not from DS.
 
@@ -95,11 +94,11 @@ Refresh DS with `bun run sync-ds`. **Never hand-edit files under `src/lib/ds/`**
 
 ### Auth Layer
 
-The server layer handles authentication, data persistence, and AI Copilot inference — the PDF pipeline remains entirely client-side.
+The server layer handles authentication and data persistence — the PDF pipeline remains entirely client-side.
 
 - **`$lib/server/auth.ts`** — `createAuth(d1, env)` factory. Returns a Better Auth instance configured with Google OAuth, the `oneTap()` and `passkey()` plugins, Drizzle adapter (D1/SQLite), 7-day session expiry, 5-minute cookie cache, and database rate limiting. `env` must include `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Passkey `rpID`/`origin` are derived from `BETTER_AUTH_URL` so dev/preview/prod all validate. `authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" }` restricts registration to platform biometrics (Face ID / Touch ID — no roaming security keys) and forces the gesture (registration-time only; existing credentials keep working).
 
-- **`$lib/server/schema.ts`** — Drizzle schema for all tables: Better Auth tables (`users`, `sessions`, `accounts`, `verifications`, `rateLimits`, `passkeys`), app tables (`fixedSettings`, `paymentMethods`, `clients`, `clientPaymentMethods`, `invoiceEntries`), AI Copilot tables (`aiConversations`, `aiMessages`, `aiActions`), and `userSettings` (one row per user, PK `user_id` cascade-delete; holds the BYO Cloudflare connection: `cloudflare_token_encrypted` blob, `cloudflare_account_id`, `cloudflare_model`). Snake_case column names required by the Drizzle adapter.
+- **`$lib/server/schema.ts`** — Drizzle schema for all tables: Better Auth tables (`users`, `sessions`, `accounts`, `verifications`, `rateLimits`, `passkeys`) and app tables (`fixedSettings`, `paymentMethods`, `clients`, `clientPaymentMethods`, `invoiceEntries`). Snake_case column names required by the Drizzle adapter.
 
 - **`$lib/server/db.ts`** — `getDatabase(d1)` factory returning a Drizzle instance. Exports `Database` type and `schema`.
 
@@ -107,7 +106,7 @@ The server layer handles authentication, data persistence, and AI Copilot infere
 
 - **`$lib/server/dto.ts`** — Pure row-to-domain mappers: `toSavedPaymentMethod`, `toInvoiceEntry`, `toClient`, `toFixed`. Also exports `AppState` interface: `{ fixed, clients, selectedClientId, expandedClients }`.
 
-- **`$lib/server/repositories/`** — Eight repository files: `fixed.ts`, `clients.ts`, `payment-methods.ts`, `state.ts`, `import.ts`, `ai-conversations.ts`, `ai-messages.ts`, `ai-actions.ts`. `state.ts` exports `loadAppState(db, userId)` → `AppState` used in `+page.server.ts`; `import.ts` performs the atomic first-sign-in guest import in one D1 batch (backs `POST /api/import`).
+- **`$lib/server/repositories/`** — Five repository files: `fixed.ts`, `clients.ts`, `payment-methods.ts`, `state.ts`, `import.ts`. `state.ts` exports `loadAppState(db, userId)` → `AppState` used in `+page.server.ts`; `import.ts` performs the atomic first-sign-in guest import in one D1 batch (backs `POST /api/import`).
 
 - **`$lib/server/validation.ts`** — Shared Zod schemas for API request bodies.
 
@@ -123,17 +122,15 @@ The server layer handles authentication, data persistence, and AI Copilot infere
 
 - **`src/hooks.client.ts`** — Client-side `handleError` with UUID correlation.
 
-- **`src/routes/+layout.server.ts`** — Passes `user`, `session`, `currentUser` from `locals`, plus the `aiEnabled` flag (derived from the `AI_COPILOT_ENABLED` var), into `PageData`.
+- **`src/routes/+layout.server.ts`** — Passes `user`, `session`, `currentUser` from `locals` into `PageData`.
 
-- **`src/routes/+page.server.ts`** — **No auth guard / no redirect.** Only when `d1 && locals.user` does it load full `AppState` from D1 via `loadAppState` plus the AI Copilot hydration payload (conversations, messages, actions, anomaly settings); anonymous visitors get empty shells (`emptyAi(aiEnabled)`) and re-seed client-side from localStorage. Always returns `{ user, currentUser, appState, ai }`.
+- **`src/routes/+page.server.ts`** — **No auth guard / no redirect.** Only when `d1 && locals.user` does it load full `AppState` from D1 via `loadAppState`; anonymous visitors get an empty shell and re-seed client-side from localStorage. Always returns `{ user, currentUser, appState }`.
 
 - **`src/routes/login/+page.svelte`** — Sign-in page: "Continue with Google" (social OAuth), auto-prompted Google One Tap (when `PUBLIC_GOOGLE_CLIENT_ID` is set), and "Sign in with Face ID / Touch ID" (WebAuthn platform biometrics — gated on `window.PublicKeyCredential`). Redirects to the `?redirect=` target (default `/`) on success.
 
 - **`src/routes/login/+page.server.ts`** — Redirects to `/` if already authenticated.
 
-- **`src/routes/settings/+page.svelte`** and **`+page.server.ts`** — `/settings` route: configure the BYO Cloudflare connection (API token, account ID, chat model) **and manage passkeys** (register Face ID/Touch ID/fingerprint via `authClient.passkey.*`, list, delete — client-side only). Server `load` decrypts the stored token and returns only `maskToken(...)` (raw secret never leaves the server) plus cached model list; **redirects guests to `/login`**. The `save` action validates by calling `listChatModels(creds)` (proves token + account + Workers AI permission), encrypts the token (leaving the blob unchanged if the field is blank), upserts `userSettings`, and warms the `cf-models:{accountId}` KV cache. The `reset` action deletes the `userSettings` row.
-
-- **`src/routes/api/cf/models/+server.ts`** — `GET` lists the user's Cloudflare Workers AI chat models for the settings picker (cached in `AI_QUOTA_KV` under `cf-models:{accountId}`, 24h TTL; `?refresh=1` bypasses). Returns `{ models, connected }` (degrades to `{ models: [], connected: false }` when unconnected; errors travel in JSON, not HTTP status).
+- **`src/routes/settings/+page.svelte`** and **`+page.server.ts`** — `/settings` route: manage passkeys (register Face ID/Touch ID/fingerprint via `authClient.passkey.*`, list, delete — client-side only). Server `load` returns the OS platform hint for the device-accurate biometric label and **redirects guests to `/login`**.
 
 - **`src/routes/changelog/+page.svelte`** — Public `/changelog` route. Has **no `+page.server.ts`**, so it inherits no auth guard and is reachable unauthenticated (the guard lives only in `+page.server.ts` for `/`). Renders `CHANGELOG_ENTRIES` from `$lib/data/changelog.ts` grouped by date (source order is render order — newest first, no re-sort). Dates are formatted absolutely (SSR-safe).
 
@@ -151,9 +148,7 @@ The server layer handles authentication, data persistence, and AI Copilot infere
 
 - **`src/routes/api/import/+server.ts`** — `POST` ingests a guest's full localStorage snapshot (sender, payment methods, clients, entries, links) in one atomic D1 batch with server-side id remapping; backs the first-sign-in guest import (`migrateGuestToServer`). Refuses (409) if the account already holds data.
 
-- **`src/routes/api/ai/`** — AI Copilot endpoints: `chat/+server.ts` (SSE streaming turn), `conversations/+server.ts` and `[id]/+server.ts` (conversation CRUD), `messages/+server.ts` (message list) and `messages/[id]/+server.ts` (`PATCH` a message's persisted tool-call status so reloaded chats show true outcomes, not always "applied"), `actions/+server.ts` and `[id]/+server.ts` (action history), `undo/[id]/+server.ts` (reverse an applied action), `seed/+server.ts` (embeds `KNOWLEDGE_CORPUS` into Vectorize; `POST` guarded by the `x-seed-secret` header matching `SEED_SECRET`). See the AI Copilot section.
-
-**Authorization flow**: no gate on the builder — guests use it fully (localStorage-backed). Signing in (Google OAuth/One Tap or a passkey) scopes all data to `userId` (D1) and unlocks the AI Copilot. The AI Copilot additionally requires the signed-in user to connect their own Cloudflare account at `/settings`; `/api/ai/chat` returns **HTTP 412** until they do.
+**Authorization flow**: no gate on the builder — guests use it fully (localStorage-backed). Signing in (Google OAuth/One Tap or a passkey) scopes all data to `userId` (D1) and syncs it across devices.
 
 ### API Client
 
@@ -161,13 +156,11 @@ The server layer handles authentication, data persistence, and AI Copilot infere
 
 ### Store Design
 
-All three stores use the **factory function + `$state` closure** pattern, exported as singletons. `session` and `fixed` are **dual-mode**: an `authed` flag (set once at `hydrate(initial, { authed })`) routes every mutation to either the REST API/D1 (signed-in) or a synchronous localStorage write (guest). The guest persistence layer lives in `$lib/persistence/` (see below).
+Both stores use the **factory function + `$state` closure** pattern, exported as singletons. `session` and `fixed` are **dual-mode**: an `authed` flag (set once at `hydrate(initial, { authed })`) routes every mutation to either the REST API/D1 (signed-in) or a synchronous localStorage write (guest). The guest persistence layer lives in `$lib/persistence/` (see below).
 
 - **`$lib/stores/session.svelte.ts`** — Per-session state: `clients`, `selectedClientId`, `expandedClients`, `generatedInvoices`, `generationState`, `generationError`. Client mutations: `addClient`, `removeClient`, `updateClient(id, patch)`, `togglePaymentMethod`, `ensurePaymentMethodSelected`, `purgePaymentMethodFromClients`, `addInvoiceEntry`, `addInvoiceEntries(clientId, months[])`, `removeInvoiceEntry`, `updateInvoiceEntry`. Activation toggles: `setClientActive(id, isActive)`, `setInvoiceActive(clientId, entryId, isActive)` — both capture previous state and roll back on API failure so stale `isActive` flags cannot leak into the generation queue. Selection/expansion: `setSelectedClientId`, `setClientExpanded`, `toggleClientExpanded`, `isClientExpanded`. Generation lifecycle: `setGenerating`, `setGenerated`, `setError`, `resetGeneration`. Three `$derived` values: `totalInvoiceCount`, `generatableInvoiceCount` (count after active filter), and `allClientsValid` (checks every client has non-empty `name` and `invoicePrefix`). Dual-mode: `hydrate(initial, { authed })` (called once in `+page.svelte` via `untrack`), `loadGuest()` (re-seeds from `GUEST_SESSION_KEY` in `onMount` for guests after SSR), and `saveLocal()`. When `authed` is false, mutations mint ids via `crypto.randomUUID()` and write the full `GuestSessionSnapshot` to localStorage; when true they call `sync()`/`debounceSync()` against the API.
 
 - **`$lib/stores/fixed.svelte.ts`** — Sender/bank data. Exposes `value` getter, `hydrate(initial, { authed })`, `loadGuest()`, `updateFrom(field, value)`, `addPaymentMethod(kind)`, `removePaymentMethod(id)`, `updatePaymentMethodLabel`, `updatePaymentMethodValue`, `movePaymentMethod`. Dual-mode: when `authed` is false, mutations mint ids via `createSavedMethod` and write synchronously to `GUEST_FIXED_KEY`; when true, text mutations debounce via `debounceSync` and structural ones call `sync()` against the API. `hydrate` is called once in `+page.svelte` via `untrack`.
-
-- **`$lib/stores/ai.svelte.ts`** — AI Copilot state: conversations, messages, streaming status, the Tier-B confirmation queue, undo history, anomaly settings (persisted to `localStorage`), pending vision images (`pendingImages`, max 3, with `addPendingImage`/`removePendingImage`/`clearPendingImages`), and mobile/tab UI state. Has a `hydrate(payload)` method called once in `+page.svelte` via `untrack`. Detailed in the AI Copilot section.
 
 The factory pattern is required because Svelte 5 `$state` reactivity is scoped to its declaration.
 
@@ -209,20 +202,16 @@ To add a theme: implement the `Theme` interface in a new file under `$lib/themes
 
 ### UI Layout
 
-**App layout** — single-column tabbed surface (`Details` / `Preview` via the custom `ViewTabs` sliding-pill control in `src/routes/+page.svelte` — the shadcn `tabs` primitive was removed), full-width with a shared `px-[var(--content-x)]` gutter. The AI Copilot is a **toggleable overlay drawer** (not a pinned rail): the desktop `<aside>` (`hidden lg:block lg:w-[26rem] xl:w-[28rem]`) renders only while `ai.desktopOpen`, flying in from the right. **No rail gutter is reserved** — toggling never reflows the page.
+**App layout** — single-column tabbed surface (`Details` / `Preview` via the custom `ViewTabs` sliding-pill control in `src/routes/+page.svelte` — the shadcn `tabs` primitive was removed), full-width with a shared `px-[var(--content-x)]` gutter.
 
-- **`Navbar`** (`src/components/Navbar.svelte`) — invisible (transparent: no bg/border/blur/shadow), in-flow top `<header>` at the right content edge that hosts the signed-in `User` trio or the guest `SignInButton`. On `lg+` the row shifts left when `ai.desktopOpen` (the copilot rail is a fixed overlay reserving no layout space, so otherwise the trio would sit under it).
-- **`User`** (`src/components/User.svelte`) — avatar shown when signed in, mounted inside `Navbar`. Desktop: hover-expand pill with a Settings (`/settings`, "Copilot settings") icon + Sign out; mobile: tap opens a `Dialog` with the same links.
+- **`Navbar`** (`src/components/Navbar.svelte`) — invisible (transparent: no bg/border/blur/shadow), in-flow top `<header>` at the right content edge that hosts the signed-in `User` trio or the guest `SignInButton`.
+- **`User`** (`src/components/User.svelte`) — avatar shown when signed in, mounted inside `Navbar`. Hover-expand name/email pill beside Settings (`/settings`) + Sign out icon buttons.
 - **`SignInButton`** (`src/components/SignInButton.svelte`) — signed-out counterpart in the same `Navbar` slot; "Sign in to sync" (desktop) / "Sign in" (mobile), links to `/login`. An invitation, not a gate — guests get the full builder.
 - **`Heading`** (`$lib/components/ui/heading/heading.svelte`) — shared heading above the tabs.
 - **`ViewTabs`** (`src/components/ViewTabs.svelte`) in `+page.svelte` — custom ARIA tab control (`role="tablist"`/`role="tab"`, animated white sliding-pill indicator) driving a bound `value`; two tabs:
   - **`Details`** — `FixedSenderPanel` + a `Clients` section (count badge, empty-state CTA, `ClientCard` list bound to `flipList` for add/remove FLIP motion, `AddClientButton`).
   - **`Preview`** — `InvoicePreview` of the selected/first client's first generatable invoice.
 - **Below tabs** (full-width) — `Separator` + `GenerationPanel`.
-- **AI Copilot mount** (`+layout.svelte`, gated by `data.aiEnabled && !!data.user && page.route.id === "/" && !page.error`):
-  - Desktop (`lg+`): `AiDesktopLauncher` (fixed bottom-right launcher, hidden while open or generating) toggles `ai.desktopOpen`; the `<aside>` renders `AiSidebar` only while open.
-  - Mobile: `AiMobileFab` + `AiMobileSheet`.
-  - Always: `AiConfirmDialog` mounts globally for Tier-B confirmations.
 - **`Footer`** (`$lib/components/ui/footer/footer.svelte`) — rendered globally below `{@render children()}` in `+layout.svelte` (every route). Uses the `px-[var(--content-x)]` gutter; centered on mobile, `justify-between` row at `sm+`. Links to `/changelog`, an external tools page, and the author URL (`APP_CONFIG.author.url`). This is the only `$lib/components/ui/` component that is hand-authored, not shadcn-generated.
 
 `GenerationPanel` owns the generate loop: iterates the queue from `getGeneratableInvoices(session.clients)` (active-only), calls `buildInvoiceHtml` + `generatePdf` sequentially, tracks progress with `$state<number>` (0–100) bound to a shadcn `Progress`. On completion renders a `Table` of results with per-client download (directory picker or sequential) and ZIP buttons. Uses `svelte-sonner` toasts for success/error feedback.
@@ -271,54 +260,13 @@ GSAP-driven motion lives entirely under `$lib/motion/`. Surface code imports onl
 
 ### Server-side Data Hydration
 
-`+page.server.ts` loads full `AppState` from D1 via `loadAppState(db, userId)` **only when signed in**; guests receive empty shells. `+page.svelte` calls `fixed.hydrate(data.appState.fixed, { authed: !!data.user })`, `session.hydrate(..., { authed: !!data.user })`, and `ai.hydrate(data.ai)` inside `untrack()`. In `onMount`: signed-in users with an empty account run `migrateGuestToServer(true)` (imports any prior guest data, then reloads); guests call `fixed.loadGuest()` + `session.loadGuest()` to re-seed from localStorage.
-
-### AI Copilot
-
-An optional natural-language assistant for managing clients, invoices, and payment methods. Inference runs on the **signed-in user's own Cloudflare account** (bring-your-own, billed to them) via the Cloudflare REST API — the owner's `AI` binding is used only to seed Vectorize and to run the RAG reranker per query. Tool execution happens client-side against the same REST API as the manual UI. Gated by the `AI_COPILOT_ENABLED` var (`"false"` disables) **and** by the user having connected their Cloudflare account at `/settings` (chat returns 412 otherwise).
-
-- **`$lib/ai/`** — Client-side AI layer:
-  - `types.ts` — shared types: `Frame`, tool-call shapes, `InverseRecord`, `AnomalyResult`, `SafetyTier`.
-  - `client.ts` — `runChatFrames(params)` async generator runs a turn via `runChatViaRest(params.creds, params.model, …)` (temperature 0.2, `max_tokens` 1536) on the user's Cloudflare account; buffers the whole response (Workers AI REST is non-streaming) then yields `Frame`s. Builds multimodal user content (`image_url` parts) when `images` are present. (The old `gateway.ts` / AI Gateway dynamic route is deleted.)
-  - `embeddings.ts` — `embedDocuments` calls the qwen3 embedding model (`@cf/qwen/qwen3-embedding-0.6b`, 1024 dims) via the owner's `AI` binding — used **only** by the seed endpoint to build the index. Per-query RAG embeddings instead run on the user's account via `runEmbeddingViaRest` (see `rag.ts`).
-  - `rag.ts` — `retrieveAppKnowledge(env, creds, query)` is two-stage: embed the message on the user's account (`runEmbeddingViaRest`), run a wide qwen3 cosine search on the owner's `VECTORIZE` index (`CANDIDATE_K` 12, cosine floor `MIN_COSINE` 0.3), then rerank the pool with `bge-reranker-base` (`@cf/baai/bge-reranker-base`) on the owner's `env.AI` and keep the top `FINAL_K` 4 above sigmoid-mapped score `MIN_RERANK_SCORE` 0.5; `formatKnowledge()` renders matches as a numbered list. The reranker fails open to cosine order; the whole step fails open (returns `[]`) so chat never breaks.
-  - `knowledge.ts` — `KNOWLEDGE_CORPUS`: the static app-help passages embedded into Vectorize by the seed endpoint.
-  - `window.ts` — `windowHistory()` keeps the last `WINDOW_SIZE` (12) messages for sliding-window context.
-  - `streaming.ts` — SSE frame encode/decode (`encodeFrame`, `decodeFrame`, `streamFrames`, `sseStream`).
-  - `salvage.ts` — `salvageTextToolCalls()` recovers tool calls the model emits as plain-text JSON instead of structured tool-call frames; returns `{ calls, cleanedText }`.
-  - `context.ts` — `projectAppState(appState)` serializes current state into a tokenized (`cli_1`, `ent_1`, `pm_1`) prompt context; `decodeTokens` reverses the mapping on returned tool args.
-  - `prompts.ts` — static `SYSTEM_PROMPT` + `buildSystemContext(tools)` (tools only); per-turn `buildUserTurn()` injects `CURRENT STATE`, `APP KNOWLEDGE`, and the date into the user message. `FEW_SHOTS` seed an empty conversation; replies are Bangla/English by detected language. `PROMPT_VERSION` is `v3`.
-  - `tools-catalog.ts` — `TOOLS_CATALOG`: 19 tools, each tagged Tier A (auto-apply) or Tier B (destructive/money-mutating — requires confirmation). Exports `TIER_MAP` and `resolvedTier()` — `updateClient`/`updateInvoiceEntry` demote from Tier A to Tier B when the patch touches `serviceAmount`, `serviceCurrency`, or `invoicePrefix`.
-  - `tool-labels.ts` — `toolLabel(name)` and field-label maps; friendly display names for tools and fields shown in `AiToolBadge` and `AiConfirmDialog`.
-  - `schemas.ts` — per-tool Zod arg schemas (`argSchemas`, `ArgsOf`). Server-safe (no DOM/store imports) so `chat/+server.ts` shares them with `tools.ts`.
-  - `tools.ts` — per-tool executors; each validates args via `argSchemas`, calls the REST API, and returns `{ inverse, summary }`.
-  - `executor.ts` — `executeToolCall()`: validates args, resolves the safety tier, runs anomaly detection, requests confirmation for Tier B, records the action, executes.
-  - `safety.ts` — `detectAnomalies()`: five non-blocking detectors (amount outlier, volume surge, missing payment methods, stale period, currency mismatch).
-  - `inverse.ts` — builds an `InverseRecord` (reverse tool call + optional snapshot) for every executed tool, enabling undo.
-  - `markdown.ts` — minimal AST-based markdown parser; renders AI message text in `AiMessage.svelte` (no markdown library).
-  - `errors.ts` — maps technical error strings to friendly user-facing messages; `looksTechnical()` flags raw artifacts (braces, URLs) so they are stripped from rendered replies.
-  - `chat-client.ts` — `sendMessage`, `triggerUndo`, conversation CRUD, confirmation responses. On a 412 from `/api/ai/chat` it flips `ai.setConnectRequired(true)` (the sidebar then shows a "connect your Cloudflare account in Settings" CTA).
-- **`$lib/server/`** — AI server layer:
-  - `ai/cloudflare-config.ts` — `loadCloudflareConfig(db, userId)` reads the `userSettings` row; `isCloudflareConnected(cfg)`; `resolveCloudflareCreds(encryptionKey, cfg)` decrypts the token (via `TOKEN_ENCRYPTION_KEY`) → `{ creds, model } | null`.
-  - `ai/run-rest.ts` — direct account-scoped Cloudflare REST calls (no binding): `runChatViaRest(creds, model, input)` (POST `/accounts/{id}/ai/run/{model}`), `runEmbeddingViaRest`, `listChatModels(creds)`. `DEFAULT_MODEL = "@cf/moonshotai/kimi-k2.7-code"`, `EMBEDDING_MODEL = "@cf/qwen/qwen3-embedding-0.6b"`. Throws `CfInferenceError(status, kind, …)` (`kind: "auth" | "rate_limit" | "model_unavailable" | "transport"`).
-  - `ai/errors.ts` — `CloudflareNotConnectedError`, `describeCloudflareError(err)` (user-facing messages), `CF_TOKEN_HELP`.
-  - `crypto.ts` — AES-GCM-256 token encryption keyed by `TOKEN_ENCRYPTION_KEY` (base64 32-byte): `deriveTokenKey`, `encryptToken` (IV‖ciphertext+tag → `Uint8Array`), `decryptToken`, `maskToken`.
-  - `ai-quota.ts` — `checkAndIncrementQuota(kv, userId)`: per-user daily turn limit (default 200) tracked in `AI_QUOTA_KV`; disabled when the KV binding is absent.
-  - `ai-spend.ts` — `checkSpendCap` / `recordSpend` / `estimateTurnCostUsd`: per-user monthly USD spend cap (default $1.00, override via `AI_MONTHLY_CAP_USD`) tracked in `AI_QUOTA_KV`; disabled when the KV binding is absent.
-  - `ai-undo.ts` — `applyInverse(db, userId, inverse)`: server-side reversal of an action; throws `UndoInvalidatedError` if the target no longer exists.
-  - `log.ts` — `logChatTurn` / `logToolExecution`: structured stdout logging with hashed user IDs.
-  - `chat/+server.ts` first resolves the user's BYO creds via `resolveCloudflareCreds(env.TOKEN_ENCRYPTION_KEY, …)` and returns **HTTP 412** (`{ error, connect: "/settings" }`) if unconnected — gated before quota. It then buffers the first model turn (run on the user's account via `runChatViaRest`), retrieves RAG context (when `VECTORIZE` is bound), builds the cache key as `sha256(PROMPT_VERSION|state|message)`, validates tool-call args against `argSchemas`, and issues exactly one corrective retry turn — on schema-invalid args **or** when an imperative user message produced no tool call — before persisting. It also blanks any action narration ("Done…") that ran no tool, gated by `IMPERATIVE_RE`/`REFUSAL_RE` so genuine refusals and clarifying questions survive. Tool-only assistant turns persist with empty content but are summarized back into history as `[Performed: …]` so the model doesn't re-fire the prior instruction.
-  - `repositories/ai-conversations.ts`, `ai-messages.ts`, `ai-actions.ts` — D1 persistence for the three AI tables.
-- **`$lib/stores/ai.svelte.ts`** — the `ai` store (see Store Design).
-- **`src/components/ai/`** — `AiSidebar` composes a chat shell from focused sub-components: `AiHeader` (toolbar pairing a `New Chat` action with an adjacent `History` toggle that opens `AiConversationsPanel`), `AiWelcome` (empty-state suggestion cards), `AiMessageList` (renders one `AiMessage` per turn and `AiTypingIndicator` while streaming, wrapped in a `<svelte:boundary>` so a render error degrades to inline retry rather than crashing the pane), and `AiComposer` (the textarea + send input). Remaining pieces: `AiToolBadge`, `AiConfirmDialog`, `AiAnomalyWarning`, `AiConversationsPanel`, `AiMobileFab`, `AiMobileSheet`, `AiDesktopLauncher` (desktop bottom-right launcher button toggling `ai.desktopOpen`), `AiLauncherIcon` (the 2×2-box launcher glyph for the desktop launcher + mobile FAB; the 4-bar row variant is rendered inline by `AiWelcome`, not via this component), `AiImageUpload` (vision attachments: re-encodes images to WebP via `OffscreenCanvas`, max 3 × 8 MB, exposes `triggerUpload`). The BYO Cloudflare connection is configured at the `/settings` route (not in a dialog; the old `AiSettingsDialog.svelte` was removed). Chat styling lives in `$lib/styles/chat-animations.css` (imported in `app.css`) and the `chat-*` design tokens. There is no action-log panel — undo for applied actions stays available via per-action toasts and inline `AiToolBadge` controls.
-
-**Data flow**: user message (+ optional images) → `POST /api/ai/chat` (resolves BYO creds or 412, loads context, retrieves RAG knowledge, runs the model on the user's Cloudflare account via `runChatViaRest`, streams frames) → client parses frames and runs each tool via `executeToolCall` → Tier B tools wait for `AiConfirmDialog` approval → applied actions are recorded and reversible via `POST /api/ai/undo/[id]`.
+`+page.server.ts` loads full `AppState` from D1 via `loadAppState(db, userId)` **only when signed in**; guests receive empty shells. `+page.svelte` calls `fixed.hydrate(data.appState.fixed, { authed: !!data.user })` and `session.hydrate(..., { authed: !!data.user })` inside `untrack()`. In `onMount`: signed-in users with an empty account run `migrateGuestToServer(true)` (imports any prior guest data, then reloads); guests call `fixed.loadGuest()` + `session.loadGuest()` to re-seed from localStorage.
 
 ---
 
 ## Development Principles
 
-- **PDF pipeline is client-side only** — `builder.ts`, `generator.ts`, `zip.ts`, `sequential-download.ts`, and all stores run in the browser. Server files handle auth, data persistence, and AI Copilot inference.
+- **PDF pipeline is client-side only** — `builder.ts`, `generator.ts`, `zip.ts`, `sequential-download.ts`, and all stores run in the browser. Server files handle auth and data persistence.
 - **Prefer existing abstractions** — check `$lib/` before creating new utilities.
 - **No duplication** — use `resolver.ts` for token substitution; use `api` client for all fetch calls.
 - **Motion policy** — GSAP is the motion engine, accessed only through `$lib/motion`. Never statically import GSAP anywhere (SSR safety on Cloudflare Workers); it loads via a `browser`-guarded dynamic `import()` inside `$lib/motion/gsap.ts`. All motion respects `prefers-reduced-motion`. Always clean up timelines, tweens, and ScrollTriggers on component/action destroy. shadcn `Progress`, `Skeleton`, and Lucide `Loader2` remain valid for loading states.
@@ -465,7 +413,7 @@ bun install
 bun run dev
 ```
 
-Signing in and all server-side persistence require D1 + secrets (see below). Without D1 the app still runs fully as a **guest** (localStorage-backed); the PDF pipeline is client-side regardless. The AI Copilot additionally needs a signed-in user with a connected Cloudflare account (`/settings`).
+Signing in and all server-side persistence require D1 + secrets (see below). Without D1 the app still runs fully as a **guest** (localStorage-backed); the PDF pipeline is client-side regardless.
 
 ### Cloudflare Bindings
 
@@ -473,29 +421,21 @@ Configured in `wrangler.jsonc`:
 
 - **ASSETS**: static SvelteKit output
 - **DB**: D1 database binding (required for auth and data at runtime)
-- **AI**: Workers AI binding (owner's account; used to seed the Vectorize index via `/api/ai/seed` + `embedDocuments`, **and** to run the RAG reranker `@cf/baai/bge-reranker-base` per query — Copilot chat + per-query embeddings run on each user's own Cloudflare account via REST, not this binding)
-- **VECTORIZE**: Vectorize index `invoice-generator-kb` backing RAG app-knowledge retrieval (optional — RAG is skipped if absent; required by the seed endpoint)
-- **AI_QUOTA_KV**: KV namespace backing the AI Copilot per-user daily turn quota, monthly USD spend cap, and the `cf-models:{accountId}` model-list cache (optional — quota/cap disabled if absent)
-- **`remote: true`** is set on `AI`, `VECTORIZE`, and `AI_QUOTA_KV` so local `wrangler dev` / `bun run preview` reach real Workers AI, the seeded Vectorize index, and KV. Wrangler cannot emulate these locally — without the flag seeding, RAG, and quota all silently fail in local preview.
-- **vars**: `BETTER_AUTH_URL`, `AI_COPILOT_ENABLED` (feature flag), `AI_MONTHLY_CAP_USD` (monthly AI spend cap, USD), `PUBLIC_GOOGLE_CLIENT_ID` (non-secret Google OAuth client id exposed to the browser for One Tap — same value as the `GOOGLE_CLIENT_ID` secret; blank disables One Tap). (`AI_GATEWAY_SLUG` was removed with the gateway architecture.)
+- **vars**: `BETTER_AUTH_URL`, `PUBLIC_GOOGLE_CLIENT_ID` (non-secret Google OAuth client id exposed to the browser for One Tap — same value as the `GOOGLE_CLIENT_ID` secret; blank disables One Tap).
 - **Routes / custom domain**: served at `invoice-generator.dropoutstudio.co` (`routes: [{ pattern, custom_domain: true }]`); `workers_dev` and `preview_urls` are `false`.
-- **`SEED_SECRET`** (secret): header token gating `POST /api/ai/seed`; without it the seed endpoint returns 401
-- **`TOKEN_ENCRYPTION_KEY`** (secret): base64-encoded 32-byte AES-GCM key encrypting each user's stored Cloudflare API token at rest (`src/lib/server/crypto.ts`). **Required** for the BYO connection — a missing/wrong key makes decrypt fail and chat return 412.
 - **`E2E_BYPASS_AUTH`** (dev-only, not in `wrangler.jsonc`): when set to `"true"` in `.dev.vars`, `hooks.server.ts` synthesizes a test user + session and skips Google OAuth entirely. Lets `bun run preview` exercise auth-gated UI and `/api/*` routes without OAuth. Must never be set in production.
 - **Compatibility**: `nodejs_compat` flag
 - Run `bun run cf-typegen` after any `wrangler.jsonc` changes
 
-### Cloudflare Secrets (required for auth + AI)
+### Cloudflare Secrets (required for auth)
 
 Set via `wrangler secret put` or in the Cloudflare dashboard:
 
-| Secret                 | Description                                                       |
-| ---------------------- | ----------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`   | Random secret (e.g. `openssl rand -base64 32`)                    |
-| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                                            |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                        |
-| `TOKEN_ENCRYPTION_KEY` | base64 32-byte AES-GCM key; encrypts users' BYO Cloudflare tokens |
-| `SEED_SECRET`          | header token gating `POST /api/ai/seed`                           |
+| Secret                 | Description                                    |
+| ---------------------- | ---------------------------------------------- |
+| `BETTER_AUTH_SECRET`   | Random secret (e.g. `openssl rand -base64 32`) |
+| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                         |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                     |
 
 `BETTER_AUTH_URL` is also a non-secret binding in `wrangler.jsonc`. The rest are secrets — never commit them.
 
@@ -508,7 +448,7 @@ bun run db:migrate        # Remote (production)
 bun run db:migrate:local  # Local (Wrangler preview)
 ```
 
-Six migrations exist: `0001_better_auth_tables.sql` (Better Auth tables), `0002_daffy_synch.sql` (app tables: clients, invoice_entries, payment_methods, etc.), `0003_cute_vision.sql` (additive `is_active` columns on `clients` and `invoice_entries` with `DEFAULT true NOT NULL`), `0004_marvelous_puck.sql` (AI Copilot tables: `ai_conversations`, `ai_messages`, `ai_actions`), `0005_neat_the_watchers.sql` (the `user_settings` table holding the encrypted BYO Cloudflare connection), and `0006_flaky_synch.sql` (the `passkeys` table for WebAuthn credentials, FK → `users` cascade-delete).
+Eight migrations exist: `0001_better_auth_tables.sql` (Better Auth tables), `0002_daffy_synch.sql` (app tables: clients, invoice_entries, payment_methods, etc.), `0003_cute_vision.sql` (additive `is_active` columns on `clients` and `invoice_entries` with `DEFAULT true NOT NULL`), `0004_marvelous_puck.sql` (historical AI tables: `ai_actions`, `ai_conversations`, `ai_messages` — removed by 0008), `0005_neat_the_watchers.sql` (historical `user_settings` table — removed by 0008), `0006_flaky_synch.sql` (the `passkeys` table for WebAuthn credentials, FK → `users` cascade-delete), `0007_separate_issue_due_months.sql` (additive separate issue/due month and day fields on `invoice_entries`), and `0008_simple_marvex.sql` (drops the retired `ai_actions`, `ai_conversations`, `ai_messages`, and `user_settings` tables). Never edit shipped migration files — schema changes get a newly generated migration.
 
 ### Clean Rebuild
 
@@ -563,25 +503,13 @@ rm -rf node_modules/ .wrangler/ .svelte-kit/ && bun install
 
 16. **Active toggles use optimistic updates with rollback** — `setClientActive` and `setInvoiceActive` capture the previous `isActive` value, mutate locally, then call the API. On failure they restore the prior state. Do not add a separate "saving" flag; the rollback path is the contract.
 
-17. **AI Copilot gating is two-layer** — the `AI_COPILOT_ENABLED` var disables it globally (in `+layout.server.ts`/`+page.server.ts`); beyond that, each signed-in user must connect their own Cloudflare account at `/settings` or `/api/ai/chat` returns 412. `TOKEN_ENCRYPTION_KEY` is required (decrypts the user's token). The owner's `AI` binding is needed only for seeding; `VECTORIZE` (RAG) and `AI_QUOTA_KV` (quota/cap/model cache) are optional and degrade gracefully.
+17. **Dev auth bypass is env-gated, not URL-gated** — to exercise auth-gated flows locally, set `E2E_BYPASS_AUTH=true` in `.dev.vars` and run `bun run preview`. The bypass lives in `hooks.server.ts` and synthesizes `event.locals.user`/`session` for every request, so `/api/*` routes (which gate via `requireApiContext`) also pass. The old `?__dev_bypass=1` URL param has been removed — do not reintroduce it.
 
-18. **Every AI tool must produce an inverse** — each executor in `$lib/ai/tools.ts` returns an `InverseRecord` so the action can be reversed via `applyInverse`. When adding or changing a tool, update its inverse in `$lib/ai/inverse.ts` in lockstep, or undo will silently break.
+18. **Never nest a `<button>` inside a `<button>` in collapsible cards** — a native `<button>` wrapping inner `<Button>` actions is invalid HTML; SSR auto-closes the outer button early and desyncs Svelte's hydration walker, causing the client to append a second copy of the entire app (the whole page renders twice — only when content is present). Use `div[role="button"]` with `tabindex="0"` + Enter/Space `onkeydown`, matching `ClientCard`/`PaymentMethodCard`; inner actions `stopPropagation`.
 
-19. **Dev auth bypass is env-gated, not URL-gated** — to exercise auth-gated flows locally, set `E2E_BYPASS_AUTH=true` in `.dev.vars` and run `bun run preview`. The bypass lives in `hooks.server.ts` and synthesizes `event.locals.user`/`session` for every request, so `/api/*` routes (which gate via `requireApiContext`) also pass. The old `?__dev_bypass=1` URL param has been removed — do not reintroduce it.
+19. **Don't reintroduce an auth guard on `/` or `/changelog`** — both are intentionally reachable signed-out; the builder runs as a localStorage-backed guest. Only `/settings` and `/api/*` (via `requireApiContext`) require a session. Adding `redirect(302, "/login")` to `+page.server.ts` would break the guest workspace and its sign-in migration.
 
-20. **Never nest a `<button>` inside a `<button>` in collapsible cards** — a native `<button>` wrapping inner `<Button>` actions is invalid HTML; SSR auto-closes the outer button early and desyncs Svelte's hydration walker, causing the client to append a second copy of the entire app (the whole page renders twice — only when content is present). Use `div[role="button"]` with `tabindex="0"` + Enter/Space `onkeydown`, matching `ClientCard`/`PaymentMethodCard`; inner actions `stopPropagation`.
-
-21. **The chat model is the user's choice, set at `/settings`** — there is no fallback chain or AI Gateway anymore (`gateway.ts` is deleted). `run-rest.ts` calls the single selected model directly (`DEFAULT_MODEL = "@cf/moonshotai/kimi-k2.7-code"`); the picker is populated from the user's own account via `/api/cf/models`. The chosen model must support tool-calling and vision.
-
-22. **RAG returns nothing until the index is seeded** — `VECTORIZE` (`invoice-generator-kb`) must be populated by `POST /api/ai/seed` (with the `x-seed-secret` header) before `retrieveAppKnowledge` returns matches. The chat turn degrades silently to no app-knowledge context if the index is empty or unbound. Re-seed whenever `KNOWLEDGE_CORPUS` changes.
-
-23. **The chat route's retry + false-claim suppression is load-bearing — do not remove it** — the model intermittently narrates an action without calling a tool, so nothing runs. `chat/+server.ts` detects this from the _user's_ imperative phrasing (`looksImperative`), not the model's wording, forces one extra retry (`ACTION_RETRY_MESSAGE`), and blanks any leftover action narration. Deleting the suppression or the no-tool-call retry reintroduces the Copilot claiming work it never did. `VECTORIZE`/`AI_QUOTA_KV` must stay `remote: true` (see Cloudflare Bindings) and the tester must have a connected Cloudflare account, or local preview can't run a turn to exercise this path at all.
-
-24. **`TOKEN_ENCRYPTION_KEY` must not change once users connect** — it decrypts the AES-GCM-encrypted tokens in `user_settings`. Rotating or losing it silently breaks every connected user's Copilot (decrypt fails → 412); they must re-enter tokens at `/settings`. Never log or return the raw token — the server only ever exposes `maskToken(...)`.
-
-25. **Don't reintroduce an auth guard on `/` or `/changelog`** — both are intentionally reachable signed-out; the builder runs as a localStorage-backed guest. Only `/settings` and `/api/*` (via `requireApiContext`) require a session. Adding `redirect(302, "/login")` to `+page.server.ts` would break the guest workspace and its sign-in migration.
-
-26. **`src/lib/ds/` is vendored — never hand-edit it** — it is an rsync mirror of `@dropout/ds` (`bun run sync-ds` from `../../ds-design-system`, `--delete` overwrites local changes). Edit the DS upstream repo, then re-sync. It is deliberately NOT an npm/`file:` dependency — a sibling-path dependency breaks Cloudflare git-push auto-deploy. DS owns the visual tokens; do not redefine the semantic palette in `app.css`.
+20. **`src/lib/ds/` is vendored — never hand-edit it** — it is an rsync mirror of `@dropout/ds` (`bun run sync-ds` from `../../ds-design-system`, `--delete` overwrites local changes). Edit the DS upstream repo, then re-sync. It is deliberately NOT an npm/`file:` dependency — a sibling-path dependency breaks Cloudflare git-push auto-deploy. DS owns the visual tokens; do not redefine the semantic palette in `app.css`.
 
 <!-- SWISS-DESIGN-GLOBAL -->
 

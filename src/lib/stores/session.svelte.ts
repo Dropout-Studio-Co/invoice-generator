@@ -6,7 +6,7 @@
  * Persistence: mutations update local `$state` immutably and persist via the API
  * — text edits through keyed debounceSync, structural changes immediately via
  * sync(). hydrate() runs exactly ONCE in +page.svelte under untrack(); do not add
- * a second hydrate path. `ai*` methods mutate local state only.
+ * a second hydrate path.
  *
  * Derived: totalInvoiceCount (raw), generatableInvoiceCount (after the active
  * AND gate via active.ts), allClientsValid (every client has non-blank name AND
@@ -233,7 +233,7 @@ const createSessionStore = () => {
 	// and the same-key reschedule cancelled the prior timer, silently dropping
 	// earlier fields from D1 (local $state still looked saved). updateInvoiceEntry
 	// sidesteps this with per-field keys, but a ClientPatch can carry many fields
-	// at once (AI's fillRemainingFields), so we merge instead of keying per field.
+	// at once, so we merge instead of keying per field.
 	// Entry is read+cleared at fire time. SvelteMap (not a plain Map) only to
 	// satisfy svelte/prefer-svelte-reactivity; nothing reads it reactively.
 	const pendingClientPatches = new SvelteMap<string, ClientPatch>();
@@ -473,29 +473,6 @@ const createSessionStore = () => {
 		generationError = null;
 	};
 
-	const aiInjectClient = (client: Client) => {
-		const exists = clients.some((c) => c.id === client.id);
-		clients = exists ? clients.map((c) => (c.id === client.id ? client : c)) : [...clients, client];
-		expandedClients = { ...expandedClients, [client.id]: true };
-	};
-
-	const aiAppendEntry = (clientId: string, entry: InvoiceEntry) => {
-		clients = clients.map((c) =>
-			c.id === clientId ? { ...c, invoices: [...c.invoices, entry] } : c
-		);
-	};
-
-	const aiApplyPaymentOrder = (clientId: string, methodIds: string[]) => {
-		clients = clients.map((c) =>
-			c.id === clientId ? { ...c, payment: { methodIds: [...methodIds] } } : c
-		);
-	};
-
-	const aiRestoreClient = (snapshot: Client) => {
-		clients = [...clients, snapshot];
-		expandedClients = { ...expandedClients, [snapshot.id]: true };
-	};
-
 	const totalInvoiceCount = $derived(clients.reduce((sum, c) => sum + c.invoices.length, 0));
 	const generatableInvoiceCount = $derived(countGeneratableInvoices(clients));
 	const allClientsValid = $derived(
@@ -548,11 +525,7 @@ const createSessionStore = () => {
 		setGenerating,
 		setGenerated,
 		setError,
-		resetGeneration,
-		aiInjectClient,
-		aiAppendEntry,
-		aiApplyPaymentOrder,
-		aiRestoreClient
+		resetGeneration
 	};
 };
 

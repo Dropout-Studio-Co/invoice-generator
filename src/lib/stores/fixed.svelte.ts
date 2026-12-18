@@ -8,8 +8,7 @@
  * via the API. Text fields go through debounceSync (trailing-edge, keyed) to
  * coalesce keystrokes; structural changes fire immediately via sync(). hydrate()
  * seeds from server data and is called exactly ONCE in +page.svelte under
- * untrack() — do not add a second hydrate path. The `ai*` methods mutate local
- * state only (the AI tool layer owns the corresponding persistence).
+ * untrack() — do not add a second hydrate path.
  */
 import type { Fixed, PaymentMethodKind, SavedPaymentMethod } from "$lib/types";
 import { api, debounceSync, sync } from "$lib/api/client";
@@ -136,29 +135,6 @@ const createFixedStore = () => {
 		void sync(() => api.put<void>("/api/payment-methods", { orderedIds: next.map((m) => m.id) }));
 	};
 
-	const aiInjectPaymentMethod = (method: SavedPaymentMethod) => {
-		const exists = state.paymentMethods.some((m) => m.id === method.id);
-		state = {
-			...state,
-			paymentMethods: exists
-				? state.paymentMethods.map((m) => (m.id === method.id ? method : m))
-				: [...state.paymentMethods, method]
-		};
-	};
-
-	const aiApplyPaymentOrder = (orderedIds: string[]) => {
-		const byId = new Map(state.paymentMethods.map((m) => [m.id, m]));
-		const next: SavedPaymentMethod[] = [];
-		for (const id of orderedIds) {
-			const method = byId.get(id);
-			if (method) next.push(method);
-		}
-		for (const method of state.paymentMethods) {
-			if (!orderedIds.includes(method.id)) next.push(method);
-		}
-		state = { ...state, paymentMethods: next };
-	};
-
 	return {
 		get value() {
 			return state;
@@ -170,9 +146,7 @@ const createFixedStore = () => {
 		removePaymentMethod,
 		updatePaymentMethodLabel,
 		updatePaymentMethodValue,
-		movePaymentMethod,
-		aiInjectPaymentMethod,
-		aiApplyPaymentOrder
+		movePaymentMethod
 	};
 };
 

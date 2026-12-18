@@ -1,6 +1,6 @@
 # Invoice Generator
 
-SvelteKit 5/Cloudflare Workers invoice tool with Better Auth, D1/Drizzle, guest persistence, payment methods, PDF/invoice rendering, an AI copilot, and the vendored Dropout design system. Bun is the package manager.
+SvelteKit 5/Cloudflare Workers invoice tool with Better Auth, D1/Drizzle, guest persistence, payment methods, PDF/invoice rendering, and the vendored Dropout design system. Bun is the package manager.
 
 ## Binding workflow
 
@@ -14,7 +14,7 @@ SvelteKit 5/Cloudflare Workers invoice tool with Better Auth, D1/Drizzle, guest 
 ## Architecture and safety
 
 - Preserve authenticated server persistence and isolated guest persistence; never cross user or guest ownership boundaries.
-- Treat invoice/customer data, payment details, credentials, AI keys, and exported documents as private.
+- Treat invoice/customer data, payment details, credentials, and exported documents as private.
 - Validate invoice values, currency, totals, taxes/discounts, payment methods, uploaded assets, and API inputs at trust boundaries.
 - Keep auth, CSRF, rate limits, and D1 access fail closed.
 - Database schema changes require generated migrations plus local and remote migration verification.
@@ -26,4 +26,4 @@ Use `bun run format`, `bun run lint`, `bun run check`, targeted tests, and a rep
 
 ## Conditional reference
 
-Read the project skill `invoice-generator-reference` before changing invoice architecture, auth, persistence, payment methods, AI copilot, tooling, migrations, testing, or operations. It preserves the detailed architecture, commands, setup, and warnings.
+Read the project skill `invoice-generator-reference` before changing invoice architecture, auth, persistence, payment methods, tooling, migrations, testing, or operations. It preserves the detailed architecture, commands, setup, and warnings.

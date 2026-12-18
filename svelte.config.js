@@ -1,6 +1,6 @@
 // SvelteKit config. Deploys to Cloudflare Workers via adapter-cloudflare; platformProxy
-// (below) binds `event.platform.env` — DB, AI, VECTORIZE, AI_QUOTA_KV — to wrangler.jsonc
-// during dev/preview so server code sees the same bindings it gets in production.
+// (below) binds `event.platform.env` — DB and vars — to wrangler.jsonc during dev/preview
+// so server code sees the same bindings it gets in production.
 import adapter from "@sveltejs/adapter-cloudflare";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 
@@ -13,8 +13,8 @@ const config = {
 			// ($lib → src/lib/ is SvelteKit's default and intentionally not redeclared here.)
 			$src: "src"
 		},
-		// CSRF: form POSTs (the settings actions) are rejected from origins not listed here.
-		// Covers Vite dev (5173), Wrangler preview (8787), and the branded production domain.
+		// CSRF: form POSTs are rejected from origins not listed here. Covers Vite dev (5173),
+		// Wrangler preview (8787), and the branded production domain.
 		csrf: {
 			trustedOrigins: [
 				"http://localhost:5173",

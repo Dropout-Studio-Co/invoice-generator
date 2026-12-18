@@ -1,10 +1,9 @@
 /**
  * Drizzle schema for the entire D1 database: Better Auth tables (users, sessions, accounts,
- * verifications, rate_limits), app tables (fixed_settings, payment_methods, clients,
- * client_payment_methods, invoice_entries), and AI Copilot tables (ai_conversations,
- * ai_messages, ai_actions).
+ * verifications, rate_limits, passkeys) and app tables (fixed_settings, payment_methods,
+ * clients, client_payment_methods, invoice_entries).
  * INVARIANT: column names are snake_case as REQUIRED by the Better Auth Drizzle adapter
- * (usePlural + snake columns); renaming them breaks auth. All app/AI tables cascade-delete
+ * (usePlural + snake columns); renaming them breaks auth. All app tables cascade-delete
  * from users.id, so removing a user purges all their data.
  */
 import { relations } from "drizzle-orm";
@@ -12,7 +11,6 @@ import {
 	sqliteTable,
 	text,
 	integer,
-	blob,
 	index,
 	uniqueIndex,
 	primaryKey
@@ -136,18 +134,6 @@ export const fixedSettings = sqliteTable("fixed_settings", {
 		.$defaultFn(() => new Date())
 });
 
-// One row per user (PK = user_id). Holds the BYO Cloudflare connection used by the AI Copilot:
-// the user's account-scoped Workers AI API token (AES-GCM encrypted at rest — see crypto.ts),
-// their account id, and the selected chat model. Cascade-deletes with the user.
-export const userSettings = sqliteTable("user_settings", {
-	userId: text("user_id")
-		.primaryKey()
-		.references(() => users.id, { onDelete: "cascade" }),
-	cloudflareTokenEncrypted: blob("cloudflare_token_encrypted"),
-	cloudflareAccountId: text("cloudflare_account_id"),
-	cloudflareModel: text("cloudflare_model")
-});
-
 export const paymentMethods = sqliteTable(
 	"payment_methods",
 	{
@@ -250,101 +236,13 @@ export const invoiceEntries = sqliteTable(
 	]
 );
 
-export const aiConversations = sqliteTable(
-	"ai_conversations",
-	{
-		id: text("id").primaryKey(),
-		userId: text("user_id")
-			.notNull()
-			.references(() => users.id, { onDelete: "cascade" }),
-		title: text("title").notNull(),
-		createdAt: integer("created_at", { mode: "timestamp" })
-			.notNull()
-			.$defaultFn(() => new Date()),
-		updatedAt: integer("updated_at", { mode: "timestamp" })
-			.notNull()
-			.$defaultFn(() => new Date())
-	},
-	(table) => [index("ai_conversations_user_updated_idx").on(table.userId, table.updatedAt)]
-);
-
-export const aiMessages = sqliteTable(
-	"ai_messages",
-	{
-		id: text("id").primaryKey(),
-		conversationId: text("conversation_id")
-			.notNull()
-			.references(() => aiConversations.id, { onDelete: "cascade" }),
-		role: text("role").$type<"user" | "assistant" | "tool" | "system">().notNull(),
-		content: text("content").notNull(),
-		toolCalls: text("tool_calls", { mode: "json" }).$type<
-			Array<{ id: string; name: string; args: unknown }>
-		>(),
-		toolResults: text("tool_results", { mode: "json" }).$type<
-			Array<{ id: string; status: string; error?: string }>
-		>(),
-		inputTokens: integer("input_tokens"),
-		outputTokens: integer("output_tokens"),
-		createdAt: integer("created_at", { mode: "timestamp" })
-			.notNull()
-			.$defaultFn(() => new Date())
-	},
-	(table) => [
-		index("ai_messages_conversation_created_idx").on(table.conversationId, table.createdAt)
-	]
-);
-
-// Audit/undo log for AI Copilot tool executions. `inverse` (JSON) stores the reverse tool call
-// consumed by ai-undo.applyInverse. conversation_id/message_id use ON DELETE SET NULL so the
-// action history survives deletion of its originating conversation.
-export const aiActions = sqliteTable(
-	"ai_actions",
-	{
-		id: text("id").primaryKey(),
-		userId: text("user_id")
-			.notNull()
-			.references(() => users.id, { onDelete: "cascade" }),
-		conversationId: text("conversation_id").references(() => aiConversations.id, {
-			onDelete: "set null"
-		}),
-		messageId: text("message_id").references(() => aiMessages.id, { onDelete: "set null" }),
-		toolName: text("tool_name").notNull(),
-		inputs: text("inputs", { mode: "json" }).$type<unknown>().notNull(),
-		inverse: text("inverse", { mode: "json" })
-			.$type<{ tool: string; args: unknown; snapshot?: unknown }>()
-			.notNull(),
-		safetyTier: text("safety_tier").$type<"A" | "B">().notNull(),
-		requiredConfirmation: integer("required_confirmation", { mode: "boolean" }).notNull(),
-		anomalyTriggered: text("anomaly_triggered"),
-		applied: integer("applied", { mode: "boolean" }).notNull(),
-		status: text("status")
-			.$type<"applied" | "rejected" | "failed" | "undone" | "undo_failed">()
-			.notNull(),
-		error: text("error"),
-		createdAt: integer("created_at", { mode: "timestamp" })
-			.notNull()
-			.$defaultFn(() => new Date()),
-		undoneAt: integer("undone_at", { mode: "timestamp" })
-	},
-	(table) => [
-		index("ai_actions_user_created_idx").on(table.userId, table.createdAt),
-		index("ai_actions_user_status_idx").on(table.userId, table.status)
-	]
-);
-
 export const usersRelations = relations(users, ({ one, many }) => ({
 	fixedSettings: one(fixedSettings, {
 		fields: [users.id],
 		references: [fixedSettings.userId]
 	}),
-	userSettings: one(userSettings, {
-		fields: [users.id],
-		references: [userSettings.userId]
-	}),
 	paymentMethods: many(paymentMethods),
 	clients: many(clients),
-	aiConversations: many(aiConversations),
-	aiActions: many(aiActions),
 	passkeys: many(passkeys)
 }));
 
@@ -354,10 +252,6 @@ export const passkeysRelations = relations(passkeys, ({ one }) => ({
 
 export const fixedSettingsRelations = relations(fixedSettings, ({ one }) => ({
 	user: one(users, { fields: [fixedSettings.userId], references: [users.id] })
-}));
-
-export const userSettingsRelations = relations(userSettings, ({ one }) => ({
-	user: one(users, { fields: [userSettings.userId], references: [users.id] })
 }));
 
 export const paymentMethodsRelations = relations(paymentMethods, ({ one, many }) => ({
@@ -384,26 +278,4 @@ export const clientPaymentMethodsRelations = relations(clientPaymentMethods, ({ 
 
 export const invoiceEntriesRelations = relations(invoiceEntries, ({ one }) => ({
 	client: one(clients, { fields: [invoiceEntries.clientId], references: [clients.id] })
-}));
-
-export const aiConversationsRelations = relations(aiConversations, ({ one, many }) => ({
-	user: one(users, { fields: [aiConversations.userId], references: [users.id] }),
-	messages: many(aiMessages),
-	actions: many(aiActions)
-}));
-
-export const aiMessagesRelations = relations(aiMessages, ({ one }) => ({
-	conversation: one(aiConversations, {
-		fields: [aiMessages.conversationId],
-		references: [aiConversations.id]
-	})
-}));
-
-export const aiActionsRelations = relations(aiActions, ({ one }) => ({
-	user: one(users, { fields: [aiActions.userId], references: [users.id] }),
-	conversation: one(aiConversations, {
-		fields: [aiActions.conversationId],
-		references: [aiConversations.id]
-	}),
-	message: one(aiMessages, { fields: [aiActions.messageId], references: [aiMessages.id] })
 }));

@@ -127,10 +127,6 @@ describe("app.css forward compatibility", () => {
 		expect(css).not.toContain("./lib/ds/styles/tokens.css");
 	});
 
-	it("defines --glass-blur-soft for the surfaces that still blur their scrim", () => {
-		expect(css).toMatch(/--glass-blur-soft:\s*4px;/);
-	});
-
 	it("resets the brand fill-focus inversion on non-DS controls to transparent/inherit", () => {
 		const rule = css.match(/:where\([^)]*\):focus-visible:not\(([^)]*)\)\s*\{([^}]*)\}/);
 

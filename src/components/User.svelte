@@ -1,8 +1,7 @@
 <!--
 	Signed-in account cluster, rendered inline inside the invisible <Navbar>. The avatar (a hover-
-	expand name/email pill on fine pointers) sits beside dedicated Copilot settings + Sign out icon
-	buttons, shown identically at every width — no mobile dialog. Positioning + the copilot-rail
-	offset are owned by the navbar, not here.
+	expand name/email pill on fine pointers) sits beside dedicated Settings + Sign out icon
+	buttons, shown identically at every width — no mobile dialog.
 -->
 <script lang="ts">
 	import { authClient } from "$lib/auth-client";
@@ -88,7 +87,7 @@
 			<Tooltip.Root>
 				<Tooltip.Trigger>
 					{#snippet child({ props })}
-						<IconButton href="/settings" aria-label="Copilot settings" {...props}>
+						<IconButton href="/settings" aria-label="Settings" {...props}>
 							<Settings
 								class="text-ink-muted pointer-fine:group-hover:text-foreground size-[1.125rem] transition-colors"
 								aria-hidden="true"
@@ -96,7 +95,7 @@
 						</IconButton>
 					{/snippet}
 				</Tooltip.Trigger>
-				<Tooltip.Content side="bottom">Copilot settings</Tooltip.Content>
+				<Tooltip.Content side="bottom">Settings</Tooltip.Content>
 			</Tooltip.Root>
 		</Tooltip.Provider>
 

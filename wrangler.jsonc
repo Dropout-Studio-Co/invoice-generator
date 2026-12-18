@@ -8,7 +8,7 @@
 	"preview_urls": false,
 	// Custom domain: Cloudflare provisions the DNS record + cert for this hostname.
 	"routes": [{ "pattern": "invoice-generator.dropoutstudio.co", "custom_domain": true }],
-	// nodejs_compat is required: better-auth and parts of the AI layer rely on Node built-ins.
+	// nodejs_compat is required: better-auth and parts of the server layer rely on Node built-ins.
 	"compatibility_flags": ["nodejs_compat"],
 	"compatibility_date": "2025-05-29",
 	"assets": {
@@ -25,37 +25,10 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	// AI: Workers AI binding used for BOTH the gateway chat turn and qwen3 RAG embeddings.
-	// `remote: true` so `wrangler dev` (local) reaches real Workers AI.
-	"ai": {
-		"binding": "AI",
-		"remote": true
-	},
-	// AI_QUOTA_KV: optional — backs the Copilot daily turn quota + monthly USD spend cap.
-	// When absent, both limits are disabled (see $lib/server/ai-quota.ts, ai-spend.ts).
-	"kv_namespaces": [
-		{
-			"binding": "AI_QUOTA_KV",
-			"id": "e84d05ad548342419f923de7bbfeae81",
-			"remote": true
-		}
-	],
-	// VECTORIZE: optional RAG index for app-knowledge retrieval. Empty until seeded via
-	// POST /api/ai/seed; chat degrades silently to no app-knowledge context when unbound.
-	"vectorize": [
-		{
-			"binding": "VECTORIZE",
-			"index_name": "invoice-generator-kb",
-			"remote": true
-		}
-	],
-	// Non-secret vars only. Secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID/SECRET, SEED_SECRET,
-	// and TOKEN_ENCRYPTION_KEY — the AES-GCM key for BYO Cloudflare tokens) are set via
-	// `wrangler secret put`. AI_COPILOT_ENABLED="false" disables the Copilot.
+	// Non-secret vars only. Secrets (BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID/SECRET) are set via
+	// `wrangler secret put`.
 	"vars": {
 		"BETTER_AUTH_URL": "https://invoice-generator.dropoutstudio.co",
-		"AI_COPILOT_ENABLED": "true",
-		"AI_MONTHLY_CAP_USD": "1.00",
 		// Non-secret Google OAuth client id exposed to the browser for Google One Tap.
 		// Set the real value here for production (same id as the GOOGLE_CLIENT_ID secret).
 		"PUBLIC_GOOGLE_CLIENT_ID": ""

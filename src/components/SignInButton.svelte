@@ -1,7 +1,7 @@
 <!--
 	Logged-out counterpart to <User>, rendered inline inside the invisible <Navbar>: a pill inviting
 	(not forcing) sign-in. Auth is optional — guests build invoices with a full localStorage-backed
-	workspace; signing in adds cross-device sync + the AI Copilot, and imports the guest data once.
+	workspace; signing in adds cross-device sync and imports the guest data once.
 	Mirrors the avatar's `sleek border-hair bg-card` treatment so the corner reads consistently.
 -->
 <script lang="ts">

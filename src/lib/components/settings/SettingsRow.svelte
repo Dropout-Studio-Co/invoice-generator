@@ -8,7 +8,7 @@
 	 * a readable 15rem allocation; otherwise they wrap against their container.
 	 * The label keeps its alignment and the control fills the remaining space.
 	 * Use `stacked` for genuinely full-width
-	 * inputs (API tokens, IDs): single column at every width, control below label.
+	 * inputs (IDs, long values): single column at every width, control below label.
 	 * Controls passed as children should be `w-full`.
 	 */
 	let {

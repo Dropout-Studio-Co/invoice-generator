@@ -40,27 +40,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
 		category: "Fix"
 	},
 	{
-		date: "2026-06-02",
-		title: "The Copilot can now read images you share",
-		summary:
-			"Attach a screenshot or photo to your message and the AI Copilot can understand it — handy for copying client details straight from an image instead of retyping them.",
-		category: "New feature"
-	},
-	{
-		date: "2026-06-02",
-		title: "Smarter, better-informed Copilot answers",
-		summary:
-			"The AI Copilot now draws on built-in knowledge of how the app works, so its answers and the actions it takes on your behalf are more accurate and consistent.",
-		category: "Improvement"
-	},
-	{
-		date: "2026-05-25",
-		title: "A cleaner, calmer Copilot chat",
-		summary:
-			"The AI Copilot got a full visual refresh — a tidier history sidebar, clearer message bubbles, and more readable confirmation dialogs and settings, so managing your work by chat feels effortless.",
-		category: "Design"
-	},
-	{
 		date: "2026-05-24",
 		title: "Tidier spacing on every screen size",
 		summary:
@@ -94,13 +73,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
 		summary:
 			"Sections gently reveal as they appear, tabs fade between views, and adding or removing clients and invoices animates smoothly. Everything still appears instantly if you prefer reduced motion.",
 		category: "Design"
-	},
-	{
-		date: "2026-05-21",
-		title: "Manage everything by chat with the AI Copilot",
-		summary:
-			"A new AI Copilot lets you add clients, set up invoices, and configure payment methods just by typing what you want in plain language — no clicking through forms required.",
-		category: "New feature"
 	},
 	{
 		date: "2026-05-21",

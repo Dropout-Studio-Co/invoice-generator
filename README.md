@@ -10,7 +10,7 @@ A small web app for freelancers and studios. It turns your sender details, clien
 - Add clients with an invoice prefix, service description, amount, currency (BDT or USD), and one or more months.
 - Preview an invoice, then generate every active invoice in one run.
 - Download invoices individually, into a folder you choose, or as a single ZIP file.
-- Optionally sign in to sync across devices and use an AI copilot for edits.
+- Optionally sign in to sync across devices.
 
 ## Requirements
 
@@ -64,14 +64,12 @@ http://localhost:8787/api/auth/callback/google
 
 ## Configuration
 
-| Variable               | Purpose                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`   | Signs sessions; generate a random value                                                |
-| `BETTER_AUTH_URL`      | App URL; must match the origin you use for OAuth                                       |
-| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                                                                 |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                                             |
-| `TOKEN_ENCRYPTION_KEY` | Base64 32-byte key that encrypts stored Cloudflare tokens; required for the AI copilot |
-| `AI_COPILOT_ENABLED`   | Set to `"false"` to disable the AI copilot                                             |
+| Variable               | Purpose                                          |
+| ---------------------- | ------------------------------------------------ |
+| `BETTER_AUTH_SECRET`   | Signs sessions; generate a random value          |
+| `BETTER_AUTH_URL`      | App URL; must match the origin you use for OAuth |
+| `GOOGLE_CLIENT_ID`     | Google OAuth client ID                           |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                       |
 
 The remote `db:*` commands read `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID`, and `CLOUDFLARE_D1_TOKEN` from `.env`.
 
