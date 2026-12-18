@@ -7,7 +7,7 @@
 <script lang="ts">
 	import { session } from "$lib/stores/session.svelte";
 	import { MONTHS } from "$lib/invoice/months";
-	import { resolveEntryDates } from "$lib/invoice/dates";
+	import { getEntryDateErrors, resolveEntryDates } from "$lib/invoice/dates";
 	import type { InvoiceEntry, MonthName } from "$lib/types";
 	import { cn } from "$lib/utils";
 	import Input from "$lib/components/ui/input.svelte";
@@ -43,6 +43,8 @@
 
 	const MONTH_OPTIONS = MONTHS.map(month => ({ value: month, label: month }));
 	const dates = $derived(resolveEntryDates(entry, clientYear));
+	const dateErrors = $derived(getEntryDateErrors(entry, clientYear));
+	const dateError = $derived(dateErrors.issueDay ?? dateErrors.dueDay ?? dateErrors.duePrecedesIssue);
 
 	// Strip non-digits and write back to the DOM value so the field never shows rejected chars.
 	const handleNumericInput = (field: "issueDay" | "dueDay", e: Event) => {
@@ -93,15 +95,29 @@
 {/snippet}
 
 {#snippet dateNotes()}
-	{#if dates.duePrecedesIssue}
-		<p
-			id="due-warning-{as}-{entry.id}"
-			class="text-destructive text-micro flex items-start gap-1 leading-snug text-pretty whitespace-normal"
-			role="status"
-		>
-			<TriangleAlert size={11} class="mt-0.5 shrink-0" aria-hidden="true" />
-			Due date is before issue date
-		</p>
+	{#if dateError}
+		<div class="space-y-0.5">
+			{#if dateErrors.issueDay}
+				<p
+					id="issue-warning-{as}-{entry.id}"
+					class="text-destructive text-micro flex items-start gap-1 leading-snug text-pretty whitespace-normal"
+					role="status"
+				>
+					<TriangleAlert size={11} class="mt-0.5 shrink-0" aria-hidden="true" />
+					{dateErrors.issueDay}
+				</p>
+			{/if}
+			{#if dateErrors.dueDay || dateErrors.duePrecedesIssue}
+				<p
+					id="due-warning-{as}-{entry.id}"
+					class="text-destructive text-micro flex items-start gap-1 leading-snug text-pretty whitespace-normal"
+					role="status"
+				>
+					<TriangleAlert size={11} class="mt-0.5 shrink-0" aria-hidden="true" />
+					{dateErrors.dueDay ?? dateErrors.duePrecedesIssue}
+				</p>
+			{/if}
+		</div>
 	{:else if dates.dueRollsOver}
 		<p class="text-ink-muted text-micro leading-snug whitespace-normal tabular-nums">
 			Due month falls in {dates.due.year}
@@ -142,9 +158,11 @@
 					maxlength={2}
 					placeholder="01"
 					aria-label="Issue day"
+					aria-invalid={Boolean(dateErrors.issueDay)}
+					aria-describedby={dateErrors.issueDay ? `issue-warning-${as}-${entry.id}` : undefined}
 					value={entry.issueDay}
 					oninput={e => handleNumericInput("issueDay", e)}
-					class={cn("h-11 w-14 shrink-0 text-xs sm:h-8", dayInputClass(false))}
+					class={cn("h-11 w-14 shrink-0 text-xs sm:h-8", dayInputClass(Boolean(dateErrors.issueDay)))}
 				/>
 			</div>
 		</Table.Cell>
@@ -168,14 +186,19 @@
 					maxlength={2}
 					placeholder="07"
 					aria-label="Due day"
-					aria-invalid={dates.duePrecedesIssue}
-					aria-describedby={dates.duePrecedesIssue ? `due-warning-${as}-${entry.id}` : undefined}
+					aria-invalid={Boolean(dateErrors.dueDay || dateErrors.duePrecedesIssue)}
+					aria-describedby={dateErrors.dueDay || dateErrors.duePrecedesIssue
+						? `due-warning-${as}-${entry.id}`
+						: undefined}
 					value={entry.dueDay}
 					oninput={e => handleNumericInput("dueDay", e)}
-					class={cn("h-11 w-14 shrink-0 text-xs sm:h-8", dayInputClass(dates.duePrecedesIssue))}
+					class={cn(
+						"h-11 w-14 shrink-0 text-xs sm:h-8",
+						dayInputClass(Boolean(dateErrors.dueDay || dateErrors.duePrecedesIssue))
+					)}
 				/>
 			</div>
-			{#if dates.duePrecedesIssue || dates.dueRollsOver}
+			{#if dateError || dates.dueRollsOver}
 				<div class="mt-1">
 					{@render dateNotes()}
 				</div>
@@ -230,9 +253,11 @@
 							maxlength={2}
 							placeholder="01"
 							aria-label="Issue day"
+							aria-invalid={Boolean(dateErrors.issueDay)}
+							aria-describedby={dateErrors.issueDay ? `issue-warning-${as}-${entry.id}` : undefined}
 							value={entry.issueDay}
 							oninput={e => handleNumericInput("issueDay", e)}
-							class={cn("h-11 w-14 shrink-0 text-sm", dayInputClass(false))}
+							class={cn("h-11 w-14 shrink-0 text-sm", dayInputClass(Boolean(dateErrors.issueDay)))}
 						/>
 					</div>
 				</div>
@@ -257,11 +282,16 @@
 							maxlength={2}
 							placeholder="07"
 							aria-label="Due day"
-							aria-invalid={dates.duePrecedesIssue}
-							aria-describedby={dates.duePrecedesIssue ? `due-warning-${as}-${entry.id}` : undefined}
+							aria-invalid={Boolean(dateErrors.dueDay || dateErrors.duePrecedesIssue)}
+							aria-describedby={dateErrors.dueDay || dateErrors.duePrecedesIssue
+								? `due-warning-${as}-${entry.id}`
+								: undefined}
 							value={entry.dueDay}
 							oninput={e => handleNumericInput("dueDay", e)}
-							class={cn("h-11 w-14 shrink-0 text-sm", dayInputClass(dates.duePrecedesIssue))}
+							class={cn(
+								"h-11 w-14 shrink-0 text-sm",
+								dayInputClass(Boolean(dateErrors.dueDay || dateErrors.duePrecedesIssue))
+							)}
 						/>
 					</div>
 				</div>
@@ -277,7 +307,7 @@
 			</Button>
 		</div>
 
-		{#if dates.duePrecedesIssue || dates.dueRollsOver}
+		{#if dateError || dates.dueRollsOver}
 			<div>
 				{@render dateNotes()}
 			</div>

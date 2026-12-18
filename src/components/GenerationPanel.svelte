@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { buildInvoiceHtml, getFileName, getInvoiceId } from "$lib/invoice/builder";
 	import { getGeneratableInvoices } from "$lib/invoice/active";
+	import { getEntryDateError } from "$lib/invoice/dates";
 	import { generatePdf } from "$lib/pdf/generator";
 	import { downloadGroups, isUserAbort, type DownloadGroup } from "$lib/pdf/sequential-download";
 	import { downloadInvoicesZip } from "$lib/pdf/zip";
@@ -34,9 +35,15 @@
 
 	const totalCount = $derived(session.totalInvoiceCount);
 	const generatableCount = $derived(session.generatableInvoiceCount);
+	const invalidDateCount = $derived(
+		getGeneratableInvoices(session.clients).filter(
+			({ client, entry }) => getEntryDateError(entry, client.year) !== null
+		).length
+	);
 	const canGenerate = $derived(
 		session.clients.length > 0 &&
 			generatableCount > 0 &&
+			invalidDateCount === 0 &&
 			session.allClientsValid &&
 			session.generationState !== "generating"
 	);
@@ -83,6 +90,10 @@
 				"Nothing to generate",
 				"All clients or invoices are inactive. Toggle at least one to generate."
 			);
+			return;
+		}
+		if (invalidDateCount > 0) {
+			await notifyError("Fix invoice dates", "Some active invoices have invalid issue or due dates.");
 			return;
 		}
 
@@ -292,6 +303,20 @@
 			<div class="text-muted-foreground flex items-center gap-2 text-xs">
 				<TriangleAlert size={13} class="shrink-0" aria-hidden="true" />
 				<span class="text-pretty">Every client needs a name and invoice prefix before generation.</span>
+			</div>
+		{:else if invalidDateCount > 0 && session.generationState === "idle"}
+			<div
+				class="border-status-inactive-border bg-status-inactive-bg text-status-inactive-foreground status-transition flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+				role="status"
+			>
+				<TriangleAlert size={14} class="mt-px shrink-0" aria-hidden="true" />
+				<div class="space-y-0.5">
+					<p class="font-medium text-balance">Fix invoice dates before generating</p>
+					<p class="text-pretty opacity-90">
+						{invalidDateCount} active invoice{invalidDateCount === 1 ? "" : "s"}
+						{invalidDateCount === 1 ? "has" : "have"} an invalid issue or due date.
+					</p>
+				</div>
 			</div>
 		{:else if totalCount > 0 && generatableCount === 0 && session.generationState === "idle"}
 			<div
