@@ -164,8 +164,8 @@ describe("vendored DS manifest", () => {
 		readFileSync(join(SRC_DIR, "..", "vendor", "ds-design-system", "manifest.json"), "utf8")
 	) as { dsVersion?: string; fileCount?: number };
 
-	it("pins the 4.0.0 payload", () => {
-		expect(manifest.dsVersion).toBe("4.0.0");
+	it("pins the 4.1.0 payload", () => {
+		expect(manifest.dsVersion).toBe("4.1.0");
 		expect(manifest.fileCount).toBe(11);
 	});
 });
