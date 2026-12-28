@@ -63,8 +63,8 @@
 		"wrangler": "^4.173.1"
 	},
 	"dependencies": {
-		"@better-auth/passkey": "^1.7.30",
-		"better-auth": "^1.7.30",
+		"@better-auth/passkey": "^1.7.32",
+		"better-auth": "^1.7.32",
 		"drizzle-orm": "^0.45.4",
 		"fflate": "^0.8.4",
 		"gsap": "^3.15.1",
